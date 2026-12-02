@@ -78,7 +78,7 @@
           if(project) for(const stat of ['def','spd']) if(stat!==mask) delete investment[stat];
           s.rangeKeys[mask]=JSON.stringify([s.species.id,investment,s.entry.nature]);
         }
-        return [s.rangeKeys[mask],s.entry.ability,s.entry.item,s.entry.boosts,s.entry.status,s.fainted,
+        return [s.rangeKeys[mask],s.entry.ability,s.entry.item,s.entry.boosts,s.entry.status,s.entry.fireBoost,s.fainted,
           hp ? s.hp : [s.hp===s.maxHP,s.hp<=s.maxHP/3,s.hp<=s.maxHP/2]];
       };
       const key=JSON.stringify([state(a,true),state(b,false),name,hits]);
@@ -284,7 +284,7 @@
       const spread=draw(spreads,rng,null,true),natureRow=draw(usage.natures || [],rng),nature=natureRow && Battle.generation.natures.get(calc.toID(natureRow.name));
       const item=(target.species.isMega || target.species.megaStoneName) ? Battle.requiredMegaItem(target.species) : draw(usage.items || [],rng)?.name || '';
       const ability=draw(target.abilities || [],rng)?.name || target.ability || '';
-      return {entry:{investment:spread.investment,nature,ability,item},moves:sampleModel(model,rng)};
+      return {entry:{investment:spread.investment,nature,ability,item,fireBoost:target.fireBoost},moves:sampleModel(model,rng)};
     }
     async function analyze(investment,{samples=256,active=()=>true,pause=()=>Promise.resolve()} = {}) {
       if(!spreads.length) return {kind:'unmodeled',error:'No reported stat spreads.',coverage:0,count:0,score:0.5};

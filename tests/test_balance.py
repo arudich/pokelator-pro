@@ -14,6 +14,28 @@ class BalanceTests(unittest.TestCase):
         app_tests.AppTests.load(self,frozen_usage=frozen_usage)
         self.page.add_script_tag(url=self.url+'/data/balance-moves.js')
 
+    def test_rock_slide_uses_post_patch_hit_and_flinch_thresholds(self):
+        self.load()
+        result=self.evaluate("""() => {
+          const entry={investment:{},ability:'No Ability'};
+          function run(hit,flinch) {
+            const fast={...getPokemonByName('Garchomp'),stats:{...getPokemonByName('Garchomp').stats,spe:120}};
+            const slow={...getPokemonByName('Blastoise'),stats:{...getPokemonByName('Blastoise').stats,spe:80}};
+            const a=Balance.side(fast,entry,['Rock Slide']);
+            const b=Balance.side(slow,entry,['Body Slam']);
+            const opening=[];
+            const range=(user,target,move,hits)=>{
+              if(hits!==undefined && user.actions===1) opening.push(move);
+              return {rolls:[user===a ? 40 : 200],hp:target.maxHP,meta:{type:'Normal',category:'Physical'}};
+            };
+            const draws=[hit,0.5,flinch];
+            Balance.duel(a,b,{},range,()=>draws.shift() ?? 0.5);
+            return opening;
+          }
+          return [run(0.94,0.19),run(0.94,0.21),run(0.96,0.19)];
+        }""")
+        self.assertEqual(result,[['Rock Slide'],['Rock Slide','Body Slam'],['Body Slam']])
+
     def test_aqua_step_self_boost_changes_next_turn_order_and_respects_blockers(self):
         self.load()
         result=self.evaluate("""() => {

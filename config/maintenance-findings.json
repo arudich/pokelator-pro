@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-11-24",
+  "reviewedOn": "2026-12-02",
   "purpose": "Verified dispositions, not a blanket suppression list. Reopen when evidence contradicts a disposition.",
   "findings": [
     {
@@ -108,11 +108,18 @@
     },
     {
       "id": "december-2026-balance-announcement",
-      "disposition": "scheduled-change",
+      "disposition": "fixed-with-source-caveat",
       "effectiveDate": "2026-12-02",
       "source": "https://champions-news.pokemon-home.com/en/page/877.html",
-      "verification": "Official in-game news confirms scheduled December 2 maintenance, accuracy changes, Rock Slide flinch chance, learnset additions, Flash Fire and Stalwart changes. Read current feed/captures; do not apply these future rules before maintenance.",
-      "reopenWhen": "After effective maintenance, compare updated upstream support and actual app mechanics. Warn if sources or adapters have not adopted live rules."
+      "verification": "The December 2 sent report detected pre-maintenance data. The current Champions move export supplies 95% accuracy and 20% flinch for Rock Slide and 100% accuracy for Screech, Metal Sound, Steel Wing, and Frost Breath. Picker and deterministic Balance regressions verify the new odds. Ability descriptions cover Mega-persistent Fire Boost and Stalwart bypassing Substitute. Battle exposes an explicit Fire Boost scenario that retains the Mega Ability. Substitute strategies are outside the modeled duel scope.",
+      "reopenWhen": "A deployed snapshot disagrees with the official move changes, damage fails the Fire Boost scenario, or Substitute enters the supported battle model."
+    },
+    {
+      "id": "december-2026-regulation-md-source-coverage",
+      "disposition": "upstream-coverage-pending",
+      "source": "https://champions-news.pokemon-home.com/en/page/878.html",
+      "verification": "On December 2 the current roster source and the Champions generation of calculator 0.12.0 both lacked Mega Latias, Mega Latios, Mega Heatran, Mega Tatsugiri, and Battle Bond Greninja. Health reporting inspects the deployed roster and calculator independently so support can clear as each source catches up.",
+      "reopenWhen": "The roster provides the additions or a published engine adds support. Verify picker, team save, and damage calculation together."
     },
     {
       "id": "usage-mixed-quote-links",

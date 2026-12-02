@@ -14,7 +14,7 @@
     const cache = new Map();
     const models = usable.flatMap(move => spreads.map(spread => {
       const meta = move.meta;
-      const attacker = {investment:spread.investment,ability:options.attackerAbility || '',item:options.attackerItem || '',
+      const attacker = {investment:spread.investment,ability:options.attackerAbility || '',item:options.attackerItem || '',fireBoost:options.fireBoost,
         nature:options.boostOffenseNature?.(meta.offensiveStat) ? {plus:meta.offensiveStat,minus:meta.offensiveStat === 'atk' ? 'spa' : 'atk'} : null};
       const rawCache = new Map();
       const initial = Battle.range(attackerSpecies,attacker,defenderSpecies,ours,move.name,options);

@@ -55,10 +55,13 @@ class UsagePickerTests(unittest.TestCase):
 
     def test_move_choices_show_champions_accuracy_and_secondary_chances(self):
         self.load()
-        result=self.evaluate("""() => Object.fromEntries(['Rock Slide','Dire Claw','Air Slash','Protect','Earthquake','Dual Wingbeat','Rock Blast'].map(name=>
+        result=self.evaluate("""() => Object.fromEntries(['Rock Slide','Screech','Metal Sound','Steel Wing','Frost Breath',
+          'Dire Claw','Air Slash','Protect','Earthquake','Dual Wingbeat','Rock Blast'].map(name=>
           [name,moveChoiceMarkup({...Battle.moveMeta(name),name,percent:null})]))""")
-        self.assertIn('90% acc',result['Rock Slide'])
-        self.assertIn('30% flinch',result['Rock Slide'])
+        self.assertIn('95% acc',result['Rock Slide'])
+        self.assertIn('20% flinch',result['Rock Slide'])
+        for name in ('Screech','Metal Sound','Steel Wing','Frost Breath'):
+            self.assertIn('100% acc',result[name],name)
         self.assertIn('100% acc',result['Dire Claw'])
         self.assertIn('30% status (poison/paralysis/sleep)',result['Dire Claw'])
         self.assertIn('95% acc',result['Air Slash'])
@@ -68,6 +71,44 @@ class UsagePickerTests(unittest.TestCase):
         self.assertIn('2 hits',result['Dual Wingbeat'])
         self.assertIn('2–5 hits',result['Rock Blast'])
         self.assertIn('power/hit',result['Rock Blast'])
+
+    def test_fire_boost_survives_mega_evolution(self):
+        self.load()
+        self.evaluate("""() => {
+          state.ourTeam=[sanitizeTeamEntry({name:'Chandelure',item:'Chandelurite',ability:'Flash Fire',
+            investment:{},moveSet:['Flamethrower','Shadow Ball']})];
+          state.opponentList=[sanitizeOpponentEntry({name:'Clefable'})];
+          state.activeOurIndex=state.activeOpponentIndex=0;
+          getPreferences(state.ourTeam[0],'our').megaActive=false;
+          render();
+        }""")
+        checkbox=self.page.get_by_role('checkbox',name='Attacker’s Fire Boost active')
+        self.assertTrue(checkbox.is_visible())
+        checkbox.check()
+        result=self.evaluate("""() => {
+          const entry=state.ourTeam[0], defender=state.opponentList[0];
+          const amount=name=>calculateMoveRange(entry,defender,name).maxDamage;
+          const base=[battleEntry(entry).ability,amount('Flamethrower')];
+          getPreferences(entry,'our').megaActive=true;
+          render();
+          const mega=[battleEntry(entry).ability,amount('Flamethrower'),amount('Shadow Ball')];
+          return {base,mega};
+        }""")
+        self.assertEqual(result['base'][0],'Flash Fire')
+        self.assertEqual(result['mega'][0],'Infiltrator')
+        self.assertTrue(checkbox.is_checked())
+        checkbox.uncheck()
+        unboosted=self.evaluate("""() => ['Flamethrower','Shadow Ball'].map(name=>
+          calculateMoveRange(state.ourTeam[0],state.opponentList[0],name).maxDamage)""")
+        self.assertGreater(result['mega'][1],unboosted[0])
+        self.assertEqual(result['mega'][2],unboosted[1])
+        houndoom=self.evaluate("""() => {
+          const attacker=getPokemonByName('Mega Houndoom'),defender=getPokemonByName('Clefable');
+          const target={ability:'No Ability',investment:{}};
+          return [false,true].map(fireBoost=>Battle.range(attacker,{ability:'Solar Power',investment:{},fireBoost},
+            defender,target,'Flamethrower',{weather:'Sun'}).maxDamage);
+        }""")
+        self.assertEqual(houndoom,[198,294])
 
     def test_move_archetypes_summarize_primary_effects_and_preserve_special_rules(self):
         self.load()

@@ -8,7 +8,8 @@
     "version": "0.12.0",
     "source": "https://registry.npmjs.org/@smogon/calc/-/calc-0.12.0.tgz",
     "integrity": "sha512-rNkdYV/ZGIugxD+hZlHdDaZLdGPYRIm+AaMFM18X2T2Pf8jpuuro9aoeiaZh51zcRR4tN3NRjSPoEXZ5ZDTuuA==",
-    "sha256": "01aede0f0d8f45807fd0cad05dd88d2a1471b2949c7c20eaa7fcd8aa93029a3c"
+    "sha256": "01aede0f0d8f45807fd0cad05dd88d2a1471b2949c7c20eaa7fcd8aa93029a3c",
+    "championsPatch": "mega-fire-boost"
   },
   "moveMetadata": {
     "package": "@pkmn/dex",
@@ -18,7 +19,7 @@
     "sha256": "8802524c1b3ac34b62e5c4075d0c949041774bc162ba242fe1d3bc9c531657f4",
     "championsOverrides": {
       "source": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/moves.ts",
-      "sha256": "bcd4263a7c72e8c1d9ec0e4ffb9f1b63e6d936994c79acfc0a33f2dcc3ab2f04"
+      "sha256": "ea129b01aebd5735f9043e3ddb0857d523a3f4d72fedf6f3d5277f1f27f8f796"
     }
   },
   "formats": {

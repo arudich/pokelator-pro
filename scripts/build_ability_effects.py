@@ -9,6 +9,11 @@ import re
 import sys
 from pathlib import Path
 
+CHAMPIONS_DESCRIPTIONS = {
+    'flashfire': 'Immune to Fire-type moves. Being hit by one activates Fire Boost, which increases Fire-type damage and persists through Mega Evolution.',
+    'stalwart': 'The Pokémon’s moves ignore redirection and bypass Substitute.',
+}
+
 def build(source):
     effects = {}
     for match in re.finditer(r'^\t([a-z0-9]+): \{(.*?)(?=^\t\},)', source, re.M | re.S):
@@ -17,6 +22,7 @@ def build(source):
             effects[match[1]] = json.loads(description[1])
     if not effects:
         raise ValueError('No ability descriptions found')
+    effects.update(CHAMPIONS_DESCRIPTIONS)
     return effects
 
 

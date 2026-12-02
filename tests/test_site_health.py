@@ -23,6 +23,13 @@ class SiteHealthTests(unittest.TestCase):
     def test_monthly_data_is_not_stale_just_because_it_is_not_daily(self):
         self.assertEqual(inspect_snapshot(self.current,now=self.now),[])
 
+    def test_regulation_coverage_tracks_roster_and_damage_engine_independently(self):
+        self.current['regulationGaps']={'roster':[],'damage engine':['Mega Heatran']}
+        self.assertEqual(inspect_snapshot(self.current,now=self.now),
+                         ['Regulation M-D coverage pending in damage engine: Mega Heatran.'])
+        self.current['regulationGaps']['damage engine'].clear()
+        self.assertEqual(inspect_snapshot(self.current,now=self.now),[])
+
     def test_stale_missing_and_monthly_coverage_loss_are_flagged(self):
         self.current['checkedAt']='bad date';self.current['coverage']['Singles spreads']=0
         baseline={'coverage':{'species':400,'Singles spreads':2500}}

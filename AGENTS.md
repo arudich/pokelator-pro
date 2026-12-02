@@ -10,3 +10,8 @@
 
 - Do not make live-data tests assume fixed popularity ranks, common moves/items/abilities, nature frequencies, stat spreads, or favorable matchup outcomes. Derive expectations from the current snapshot or use explicit regression fixtures. See `tests/META-TESTING.md`.
 - Preserve fresh-data integration and integrity checks. Large legitimate meta changes belong in the health report for review; they are not automatically collection failures.
+
+# Reviewing Pokelator emails
+
+- When the owner mentions a new update or health email, start with Pokelator's outgoing records in `arudich/pokelator-pro` GitHub Actions. The owner has asked that their personal inbox stay out of this workflow.
+- Read `combined-health-report/combined-report.md` for a scheduled health report, or inspect the source nightly run's failed steps for a refresh notification. See [Reviewing outgoing reports](docs/HEALTH-REPORTS.md#reviewing-outgoing-reports) for workflow names, access, and delivery verification.

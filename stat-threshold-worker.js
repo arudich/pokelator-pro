@@ -1,8 +1,8 @@
 /* Shared six-SP sweeps bound threshold work independently of icon count. */
 'use strict';
 self.window=self;
-importScripts('vendor/smogon-data.min.js','vendor/smogon-calc.min.js',
-  'data/move-types.js?v=20261120-champions-types','data/balance-moves.js?v=20261121-multi-hit','multi-hit.js?v=20261121-full-attacks','battle.js?v=20261121-full-attacks','offense.js?v=20261121-full-attacks');
+importScripts('vendor/smogon-data.min.js','vendor/smogon-calc.min.js?v=20261202-champions',
+  'data/move-types.js?v=20261120-champions-types','data/balance-moves.js?v=20261202-champions','multi-hit.js?v=20261121-full-attacks','battle.js?v=20261202-champions','offense.js?v=20261121-full-attacks');
 self.onmessage=({data:job})=>{
   try {
     let sweeps=0;

@@ -38,8 +38,9 @@
       // Empty abilities are replaced with the species default when the engine clones
       // a Pokémon. A nonempty no-effect value keeps disabled assumptions disabled.
       item: heldItem(species, entry), ability: entry.ability || 'No Ability',
+      abilityOn: entry.fireBoost === true && !species.isMega && entry.ability === 'Flash Fire',
       alliesFainted: Math.max(0,Math.min(5,Number(entry.alliesFainted) || 0)),
-      overrides: {baseStats, types: species.types}
+      overrides: {baseStats, types: species.types, championsFireBoost: species.isMega && entry.fireBoost === true}
     });
     return result;
   }
@@ -153,7 +154,7 @@
     if (!meta) return {error: 'Unknown move'};
     const stat = meta.offensiveStat;
     // Each supplied spread is a separate scenario, never a stored opponent set.
-    const attack = {item: options.opponentItem || '', ability: options.opponentAbility || '',
+    const attack = {item: options.opponentItem || '', ability: options.opponentAbility || '', fireBoost: options.fireBoost,
       investment: options.investment || {...Object.fromEntries(stats.map(key => [key, 0])), [stat]: 32},
       nature: options.boostOffenseNature ? {plus: stat, minus: stat === 'spa' ? 'atk' : 'spa'} : null};
     return range(opponentSpecies, attack, ourSpecies, ours, moveName,

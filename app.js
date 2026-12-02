@@ -117,9 +117,14 @@ function ordinaryAbility(species,entry) {
   return rows[0]?.name || species.abilities[0];
 }
 function battleEntry(entry,species=battleSpecies(entry,'our')) {
-  if(species?.selectedMegaFromBase) return {...entry,ability:species.abilities[0],item:Battle.requiredMegaItem(species)};
-  if(species?.originalName) return {...entry,ability:ordinaryAbility(species,entry),item:Battle.requiredMegaItem(getPokemonByName(species.originalName))};
-  return entry;
+  let combatant=entry;
+  if(species?.selectedMegaFromBase) combatant={...entry,ability:species.abilities[0],item:Battle.requiredMegaItem(species)};
+  if(species?.originalName) combatant={...entry,ability:ordinaryAbility(species,entry),item:Battle.requiredMegaItem(getPokemonByName(species.originalName))};
+  return fireBoostEligible(species,combatant.ability) && getPreferences(entry,'our').fireBoost
+    ? {...combatant,fireBoost:true} : combatant;
+}
+function fireBoostEligible(species,ability) {
+  return ability==='Flash Fire' || Boolean(species?.isMega && megaBaseSpecies(species)?.abilities?.includes('Flash Fire'));
 }
 function getPokemonImage(name) {
   const species = /^Castform (Sunny|Rainy|Snowy) Form$/.test(name)?rosterSnapshot.pokemon.find(p=>p.name===name)
@@ -516,7 +521,7 @@ function sanitizePreferences(raw = {}) {
   if(megaFormId && typeof raw?.megaAbilityChoice==='string' && !Object.hasOwn(megaAbilityChoices,megaFormId)) {
     megaAbilityChoices[megaFormId]=raw.megaAbilityChoice;
   }
-  return {megaFormId,bladeActive:raw?.bladeActive!==false,megaActive:raw?.megaActive!==false,baseAbilityChoice:typeof raw?.baseAbilityChoice==='string' ? raw.baseAbilityChoice : 'auto',offenseStage:Number.isInteger(raw?.offenseStage) ? clamp(raw.offenseStage,-6,6) : 0,
+  return {megaFormId,bladeActive:raw?.bladeActive!==false,megaActive:raw?.megaActive!==false,fireBoost:raw?.fireBoost===true,baseAbilityChoice:typeof raw?.baseAbilityChoice==='string' ? raw.baseAbilityChoice : 'auto',offenseStage:Number.isInteger(raw?.offenseStage) ? clamp(raw.offenseStage,-6,6) : 0,
     speedStage:Number.isInteger(raw?.speedStage) ? clamp(raw.speedStage,-2,2) : 0,
     builderOpponentOffenseStage:Number.isInteger(raw?.builderOpponentOffenseStage) ? clamp(raw.builderOpponentOffenseStage,-2,2) : 0,
     builderOpponentSpeedStage:Number.isInteger(raw?.builderOpponentSpeedStage) ? clamp(raw.builderOpponentSpeedStage,-2,2) : 0,
@@ -595,6 +600,9 @@ function getOpponentPreferences() {
 function getAttackerPreferences() {
   return state.damageDirection === 'outgoing'
     ? getPreferences(state.ourTeam[state.activeOurIndex], 'our') : getOpponentPreferences();
+}
+function opponentFireBoost(species,ability) {
+  return getPreferences(species,'opponent').fireBoost && fireBoostEligible(species,ability);
 }
 function savePreferences() {
   try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(state.preferences)); }
@@ -1264,7 +1272,7 @@ function priorityRanking(filters) {
   if(priorityRankingCache.has(key))return priorityRankingCache.get(key);
   if(priorityJob?.key===key)return null;
   priorityJob?.worker.terminate();
-  const worker=new Worker('priority-worker.js?v=20261123-priority');
+  const worker=new Worker('priority-worker.js?v=20261202-champions');
   priorityJob={key,worker,progress:'Ranking priority attacks…'};
   const refresh=()=>{
     if(!filters.enabled || filters.sort!=='priority') return;
@@ -2261,7 +2269,7 @@ function annotateOffenseThresholds(ours,stats,rows) {
   if(key!==offenseThresholdTrial.key) {cancelOffenseThresholdSearch();offenseThresholdTrial={key,worker:null,finished:false,thresholds:null};}
   const trial=offenseThresholdTrial;
   if(!trial.worker && !trial.finished) {
-    const worker=new Worker('stat-threshold-worker.js?v=20261121-full-attacks');trial.worker=worker;
+    const worker=new Worker('stat-threshold-worker.js?v=20261202-champions');trial.worker=worker;
     worker.onmessage=({data})=>{
       if(offenseThresholdTrial!==trial || trial.worker!==worker) return;
       trial.thresholds=data.thresholds;trial.sweeps=data.sweeps;trial.error=data.error;trial.finished=true;
@@ -2610,9 +2618,10 @@ function renderBuilderDefense(selected) {
   const job={species:defenseSpecies(selected,'our'),ours:battleEntry(selected),
     options:{format:state.format,weather:state.weather,terrain:state.terrain,attackerAlliesFainted:state.opponentsFainted},
     targets:roster.flatMap(species=>Battle.fieldScenarios(species,appliedOpponentAbility(species),state).map(condition=>{
-      const usage=getUsage(species),prefs=getPreferences(species,'opponent');
+      const usage=getUsage(species);
       return {scenarioId:condition.scenarioId,scenario:condition.scenario,weight:condition.weight*(weights.get(species.id) ?? 1),species:defenseSpecies(species),usage:{name:usage?.name,rank:usage?.rank,moves:usage?.moves || [],spreads:usage?.spreads || []},
         options:{weather:condition.weather,terrain:condition.terrain,attackerAbility:condition.ability,attackerItem:appliedOpponentItem(species),
+          fireBoost:opponentFireBoost(species,condition.ability),
           attackerStages:{...statStages(species,'opponent'),offense:getPreferences(selected,'our').builderOpponentOffenseStage},defenderStages:statStages(selected,'our')},
         boosts:Object.fromEntries(['atk','def','spa','spd','spe'].map(stat=>[stat,natureBoostForMove(species,'offense',stat)]))};
     }))};
@@ -2646,7 +2655,7 @@ function renderBuilderDefense(selected) {
       if (state.view==='builder' && state.builderPanel==='defense') renderTeamBuilder();
     };
     try {
-      const worker=trial.worker || new Worker('defense-worker.js?v=20261121-full-attacks');
+      const worker=trial.worker || new Worker('defense-worker.js?v=20261202-champions');
       trial.worker=worker;
       worker.onmessage=({data})=>{
         if (defenseTrial!==trial || trial.worker!==worker || data.requestId!==trial.requestId) return;
@@ -2738,7 +2747,7 @@ function startBalanceOptimization() {
   const warm=balanceOptimization.best?.investment;
   const starts=[warm,defenseTrial.buildKey===JSON.stringify(balanceTrial.job.ours) ? defenseTrial.best?.investment : null].filter(Boolean);
   stopBalanceOptimization(true);
-  const opt=balanceOptimization,worker=new Worker('balance-opt-worker.js?v=20261121-full-attacks');
+  const opt=balanceOptimization,worker=new Worker('balance-opt-worker.js?v=20261202-champions');
   opt.worker=worker;opt.running=true;opt.message='Starting search';
   worker.onmessage=({data})=>{
     if(balanceOptimization!==opt || opt.worker!==worker) return;
@@ -2785,7 +2794,8 @@ function renderBuilderBalance(selected) {
         : opponentAbilityChoice(species)!=='auto' || condition.scenario?.active ? [{name:condition.ability,percent:100}]
         : (usage.abilities || []).filter(row=>species.abilities.includes(row.name));
       return {species:defenseSpecies(species),usage:{name:usage.name,rank:usage.rank,moves:usage.moves || [],spreads:usage.spreads || [],natures:usage.natures || [],items:usage.items || []},
-        ability:condition.ability,abilities,scenarioId:condition.scenarioId,scenario:condition.scenario,weight:condition.weight*(weights.get(species.id) ?? 1),
+        ability:condition.ability,abilities,fireBoost:getPreferences(species,'opponent').fireBoost,
+        scenarioId:condition.scenarioId,scenario:condition.scenario,weight:condition.weight*(weights.get(species.id) ?? 1),
         field:{weather:condition.weather,terrain:condition.terrain,ourFainted:state.alliesFainted,opponentsFainted:state.opponentsFainted,
           ourStages:statStages(selected,'our'),opponentStages:statStages(species,'opponent')}};
     }))};
@@ -2813,7 +2823,7 @@ function renderBuilderBalance(selected) {
   if(!trial.worker && !trial.finished) {
     const fail=message=>{if(balanceTrial!==trial) return;trial.error=message;trial.finished=true;cancelBalanceSearch();renderBalanceResults();};
     try {
-      const worker=new Worker('balance-worker.js?v=20261121-full-attacks');trial.worker=worker;
+      const worker=new Worker('balance-worker.js?v=20261202-champions');trial.worker=worker;
       worker.onmessage=({data})=>{
         if(balanceTrial!==trial || trial.worker!==worker) return;
         if(data.type==='error') {fail(data.message);return;}
@@ -3267,6 +3277,12 @@ function bindStaticControls() {
     renderSpeedSummary();renderTeamBuilder();
     [...document.querySelectorAll('[data-assumed-ability]')].find(b => b.dataset.assumedAbility === name)?.focus();
   });
+  document.getElementById('fireBoost').addEventListener('change', event => {
+    getAttackerPreferences().fireBoost=event.target.checked;
+    savePreferences();
+    renderDamageRanges();
+    renderTeamBuilder();
+  });
   document.getElementById('toggleOpponentsButton').addEventListener('click', () => {
     state.opponentsExpanded = !state.opponentsExpanded;
     renderOpponentList();
@@ -3525,7 +3541,10 @@ function getDefenseInvestmentLevels() {
   return [0, 35, 64].map(points => ({points, label: `${points} SP: optimal HP / relevant defense`}));
 }
 function calculateMoveRange(attacker, defender, moveName, defenseInvestment = null, options = {}) {
-  if (attacker.kind === 'opponent') attacker = {...attacker, ability: appliedOpponentAbility(attacker), item: appliedOpponentItem(attacker)};
+  if (attacker.kind === 'opponent') {
+    const species=battleSpecies(attacker,'opponent'),ability=appliedOpponentAbility(attacker);
+    attacker={...attacker,ability,item:appliedOpponentItem(attacker),fireBoost:opponentFireBoost(species,ability)};
+  } else attacker=battleEntry(attacker);
   if (defender.kind === 'opponent') defender = {...defender, ability: appliedOpponentAbility(defender), item: appliedOpponentItem(defender)};
   return Battle.range(getPokemonByName(attacker.name), attacker, getPokemonByName(defender.name), defender,
     moveName, {assumeHits:true,defenseInvestment, format: state.format, weather: state.weather, terrain: state.terrain,
@@ -3538,10 +3557,11 @@ function incomingThreats(opponent, ours, boostNature = null) {
   const species = battleSpecies(opponent,'opponent');
   const usage = getUsage(species);
   const ourSpecies = battleSpecies(ours,'our');
+  const ability = appliedOpponentAbility(opponent);
   const options = {assumeHits:true,format: state.format, weather: state.weather, terrain: state.terrain,
     attackerAlliesFainted:state.opponentsFainted,
     opponentItem: appliedOpponentItem(opponent),
-    opponentAbility: appliedOpponentAbility(opponent),
+    opponentAbility:ability,fireBoost:opponentFireBoost(species,ability),
     attackerStages:statStages(opponent,'opponent'),defenderStages:statStages(ours,'our'),
     boostOffenseNature: false};
   const usageRows = new Map((usage?.moves || []).map(row => [calc.toID(row.name), row]));
@@ -3624,9 +3644,10 @@ function incomingScenarioMarkup(row,opponent) {
 }
 function incomingNatureComparisons(opponent,ours) {
   const species=battleSpecies(opponent,'opponent'),ourSpecies=battleSpecies(ours,'our');
+  const ability=appliedOpponentAbility(opponent);
   const spreads=[...(getUsage(species)?.spreads || [])].sort((a,b)=>(b.percent ?? -1)-(a.percent ?? -1) || a.rank-b.rank);
   const options={assumeHits:true,format:state.format,weather:state.weather,terrain:state.terrain,attackerAlliesFainted:state.opponentsFainted,
-    opponentItem:appliedOpponentItem(opponent),opponentAbility:appliedOpponentAbility(opponent),
+    opponentItem:appliedOpponentItem(opponent),opponentAbility:ability,fireBoost:opponentFireBoost(species,ability),
     attackerStages:statStages(opponent,'opponent'),defenderStages:statStages(ours,'our'),boostOffenseNature:false};
   // Select threats at their boosted ceiling, then compare the same moves/spreads.
   return incomingThreats(opponent,ours,true).map(boosted=>{
@@ -3684,6 +3705,11 @@ function renderDamageRanges() {
   const outgoing = state.damageDirection === 'outgoing';
   renderAbilityAssumption(theirs);
   renderStatStages(ours,theirs);
+  const fireBoost=document.getElementById('fireBoost');
+  const attacker=outgoing ? ours : theirs;
+  fireBoost.parentElement.hidden=!ours || !theirs || !fireBoostEligible(battleSpecies(attacker,outgoing ? 'our' : 'opponent'),
+    outgoing ? battleEntry(ours).ability : appliedOpponentAbility(theirs));
+  fireBoost.checked=getAttackerPreferences().fireBoost;
   container.classList.toggle('incoming', !outgoing);
   if (!ours || !theirs) {
     container.innerHTML = '<div class="empty-state">No matchup selected.</div>';

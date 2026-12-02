@@ -22,8 +22,25 @@ Emails lead with an embedded PNG dashboard: health status, refresh age, activity
 - The live engine bundles must match their published integrity manifest.
 - A successful refresh older than 72 hours, source roster older than 14 days, missing usage categories, and old monthly usage are flagged. An independent upstream archive check looks for newer complete usage formats; monthly statistics are not expected to change nightly.
 - Roster, learnset, move-effect and per-format usage coverage are compared with a retained report 25–50 days earlier, closest to 30 days. Losses above 10% are flagged. The first month explicitly has no historical baseline.
-- Reports, snapshots and screenshots are retained as GitHub artifacts for 90 days. Warnings still produce email and mark the workflow unsuccessful.
+- Reports, snapshots and screenshots are retained as GitHub artifacts for 90 days. Automated audit warnings fail the audit job. The delivery job can still send a report about those warnings or about findings from a successful agent review.
 - Activity totals count page loads, calculated Battle-view matchups, teams explicitly created/imported, Pokémon added, color edits (debounced), and palette saves. These are approximate browser actions, not unique people, real battles, existing local teams, or the default team created on first visit.
+
+## Reviewing outgoing reports
+
+Use the project's [GitHub Actions runs](https://github.com/arudich/pokelator-pro/actions) when the owner mentions a Pokelator email. The sender's workflow artifacts and logs are the source for these reviews.
+
+- **Pokelator health report** (`site-health.yml`). Match the run by date and read `combined-report.md` from the `combined-health-report` artifact. It contains the automated audit and the full assessment behind the email's shorter summary. `agent-assessment` contains the structured findings, and `health-report` contains the automated audit and screenshots. A successful workflow can still email findings that need attention.
+- **Notify failed nightly refresh** (`refresh-investigation.yml`). Identify the failed `nightly-refresh.yml` source run from the notification's `SOURCE_RUN`. Read the source run's failed steps and logs. `scripts/agent_review.py` builds the email from those same failed-step names and the source run URL. A skipped notification after a successful refresh means no failure email was sent.
+- **Delivery.** Look for `Resend accepted the health report for delivery.` in the email step's logs. This confirms provider acceptance. Use a signed-in GitHub browser session, an approved GitHub connection with Actions access, or an already authenticated GitHub CLI. Public run and job metadata can identify the right run, while artifact and log downloads require authentication.
+
+With an authenticated GitHub CLI, run these commands from a temporary directory with `RUN_ID` set to the matching workflow run ID.
+
+```sh
+gh run download "$RUN_ID" --repo arudich/pokelator-pro --name combined-health-report --dir ./pokelator-sent-report
+gh run view "$RUN_ID" --repo arudich/pokelator-pro --log
+```
+
+Before changing code, reproduce reported issues and check [recorded maintenance findings](../config/maintenance-findings.json) for prior dispositions and reopening criteria.
 
 ## One-time setup: email
 

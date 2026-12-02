@@ -53,6 +53,9 @@ def inspect_snapshot(current,baseline=None,now=None):
         elif (now.year-int(data['month'][:4]))*12+now.month-int(data['month'][5:])>2:
             warnings.append(f'{label}: latest deployed usage is from {data["month"]}.')
     if set(current.get('formats',{}))!={'Singles','Doubles'}:warnings.append('A usage format is missing.')
+    for layer, options in current.get('regulationGaps',{}).items():
+        if options:
+            warnings.append(f'Regulation M-D coverage pending in {layer}: '+', '.join(options)+'.')
     return warnings
 
 
@@ -133,6 +136,19 @@ def audit_browser(url,output):
               const moveText=await fetch('/data/balance-moves.js').then(r=>{if(!r.ok) throw Error('Move metadata unavailable');return r.text()});
               const moveData=JSON.parse(moveText.slice(moveText.indexOf(' = ')+3).trim().replace(/;$/,''));
               coverage.moveEffects=Object.keys(moveData.moves).length;
+              const mdMegas=[['Mega Latias','latias'],['Mega Latios','latios'],['Mega Heatran','heatran'],['Mega Tatsugiri','tatsugiri']];
+              const missingMegas=forms=>mdMegas.filter(([,id])=>!forms.some(form=>form.startsWith(id) && form.includes('mega')))
+                .map(([name])=>name);
+              const engine=Array.from(Battle.generation.species);
+              const regulationGaps={
+                roster:missingMegas(roster.map(form=>calc.toID(form.id))),
+                'damage engine':missingMegas(engine.map(form=>form.id))
+              };
+              if(!roster.some(form=>calc.toID(form.id).startsWith('greninja') && form.abilities.includes('Battle Bond')))
+                regulationGaps.roster.push('Battle Bond Greninja');
+              if(!Battle.generation.abilities.get('battlebond') ||
+                !engine.some(form=>form.id.startsWith('greninja') && Object.values(form.abilities || {}).includes('Battle Bond')))
+                regulationGaps['damage engine'].push('Battle Bond Greninja');
               for(const [format,data] of Object.entries(window.META_USAGE.formats)) coverage[format+' meta species']=Object.keys(data.species).length;
               const sourceLeaders=Object.fromEntries(['Singles','Doubles'].map(format=>{
                 const unique=new Map();
@@ -141,7 +157,7 @@ def audit_browser(url,output):
               }));
               const metaLeaders=Object.fromEntries(Object.entries(window.META_USAGE.formats).map(([format,data])=>
                 [format,Object.values(data.species).sort((a,b)=>a.rank-b.rank).slice(0,20).map(({name,rank,percent})=>({name,rank,percent}))]));
-              return {...status,coverage,sourceLeaders,metaLeaders,formats:window.META_USAGE.formats && Object.fromEntries(
+              return {...status,coverage,sourceLeaders,metaLeaders,regulationGaps,formats:window.META_USAGE.formats && Object.fromEntries(
                 Object.entries(window.META_USAGE.formats).map(([k,v])=>[k,{month:v.month,format:v.format,sha256:v.sha256,species:Object.keys(v.species).length}]))};
             }""")
             checks.append('Battle page loaded and calculated damage.')

@@ -34,12 +34,13 @@ def capture():
             page.goto(f'http://127.0.0.1:{server.server_port}',wait_until='domcontentloaded')
             page.wait_for_selector('.move-row')
             page.evaluate("""() => {
-              state.ourTeam=[sanitizeTeamEntry({name:'Mega Charizard Y',ability:'Drought',nature:'Modest',investment:{hp:10,spa:24,spe:20},moveSet:['Heat Wave','Air Slash','Solar Beam','Protect']}),
+              state.ourTeam=[sanitizeTeamEntry({name:'Mega Chandelure',ability:'Infiltrator',nature:'Modest',investment:{hp:10,spa:24,spe:20},moveSet:['Heat Wave','Shadow Ball','Energy Ball','Protect']}),
                 sanitizeTeamEntry({name:'Kingambit',ability:'Supreme Overlord',nature:'Adamant',investment:{hp:20,atk:32},moveSet:['Kowtow Cleave','Sucker Punch','Iron Head','Protect']}),
                 sanitizeTeamEntry({name:'Garchomp',nature:'Jolly',investment:{atk:32,spe:32},moveSet:['Earthquake','Dragon Claw','Rock Slide','Protect']})];
               state.opponentList=['Kingambit','Mega Kangaskhan','Basculegion Male','Sylveon'].map(name=>sanitizeOpponentEntry({name}));
               state.activeOurIndex=state.activeOpponentIndex=0;state.builderTopN=30;
               state.weather='Sun';state.alliesFainted=1;
+              getPreferences(state.ourTeam[0],'our').fireBoost=true;
               getPreferences(state.opponentList[0],'opponent').itemChoice='Life Orb';
               render();
             }""")
@@ -66,7 +67,11 @@ def capture():
             hover_example='data:image/png;base64,'+base64.b64encode(page.screenshot(clip=clip,animations='disabled')).decode()
             page.mouse.move(0,0)
             page.evaluate('hideItemTooltip()')
-            page.evaluate("state.weather='';state.alliesFainted=0;state.builderPanel='offense';setView('builder')")
+            page.evaluate("""() => {
+              state.ourTeam[0]=sanitizeTeamEntry({name:'Mega Charizard Y',ability:'Drought',nature:'Modest',
+                investment:{hp:10,spa:24,spe:20},moveSet:['Heat Wave','Air Slash','Solar Beam','Protect']});
+              state.weather='';state.alliesFainted=0;state.builderPanel='offense';setView('builder');
+            }""")
             page.wait_for_selector('#builderOffenseTiers .tier-pokemon')
             page.wait_for_function('moveTrial.finished')
             if page.locator('#builderMoveTrial').is_enabled():page.locator('#builderMoveTrial').check()

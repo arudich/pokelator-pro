@@ -1,7 +1,7 @@
 'use strict';self.window=self;
-importScripts('vendor/smogon-data.min.js','vendor/smogon-calc.min.js',
-  'data/move-types.js?v=20261120-champions-types','data/balance-moves.js?v=20261121-multi-hit','multi-hit.js?v=20261121-full-attacks','battle.js?v=20261121-full-attacks','offense.js?v=20261121-full-attacks',
-  'balance.js?v=20261121-full-attacks','balance-optimize.js?v=20261118-mega-toggle');
+importScripts('vendor/smogon-data.min.js','vendor/smogon-calc.min.js?v=20261202-champions',
+  'data/move-types.js?v=20261120-champions-types','data/balance-moves.js?v=20261202-champions','multi-hit.js?v=20261121-full-attacks','battle.js?v=20261202-champions','offense.js?v=20261121-full-attacks',
+  'balance.js?v=20261202-champions','balance-optimize.js?v=20261118-mega-toggle');
 self.onmessage=async ({data:{job,baselineRows,starts=[]}})=>{
   try {
     // The job contains precisely the current Top-N roster, including field variants.

@@ -65,6 +65,18 @@ def write_js(path,variable,data,comment='Generated nightly; sources recorded in 
     path.write_text('// '+comment+'\nwindow.'+variable+' = '+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
 
 
+def patch_mega_fire_boost(bundle):
+    # Add the volatile to the Champions attack modifiers after the ability chain.
+    # The ability and the volatile can both apply, e.g. Solar Power in sun.
+    anchor = '(t.hasAbility("Thick Fat")&&i.hasType("Fire","Ice")||t.hasAbility("Water Bubble")'
+    branch = 'a.hasAbility("Fire Mane")&&i.hasType("Fire")?(o.push(6144),s.attackerAbility=a.ability)'
+    start = bundle.find(branch)
+    end = bundle.find(anchor, start)
+    if start < 0 or not 0 < end - start < 500 or not bundle[start:end].endswith('(o.push(8192),s.attackerAbility=a.ability),'):
+        raise ValueError('Champions attack modifiers changed; review the Mega Fire Boost patch')
+    return bundle[:end] + 'a.species.championsFireBoost&&i.hasType("Fire")&&o.push(6144),' + bundle[end:]
+
+
 def pokedex_numbers(source):
     numbers={name:int(number) for name,number in re.findall(r'^\t([a-z0-9]+): \{\s*\n\s*num: (\d+),',source,re.M) if int(number)>0}
     if len(set(numbers.values()))<1000:raise ValueError('Incomplete National Pokédex data')
@@ -89,8 +101,10 @@ def main():
         print('Refreshing calculator and supplemental move metadata…',flush=True)
         engine_dir,engine=package(config['enginePackage'],work/'calc')
         move_dir,moves=package(config['movePackage'],work/'dex')
-        for source,target in [('dist/production.min.js','smogon-calc.min.js'),('dist/data/production.min.js','smogon-data.min.js')]:
-            shutil.copy2(engine_dir/source,stage/'vendor'/target)
+        calc_bundle=(engine_dir/'dist/production.min.js').read_text()
+        (stage/'vendor/smogon-calc.min.js').write_text(patch_mega_fire_boost(calc_bundle))
+        shutil.copy2(engine_dir/'dist/data/production.min.js',stage/'vendor/smogon-data.min.js')
+        engine['championsPatch']='mega-fire-boost'
         (stage/'vendor/engine.json').write_text(json.dumps(engine,indent=2)+'\n')
         (stage/'vendor/SHA256SUMS').write_text(''.join(hashlib.sha256((stage/'vendor'/name).read_bytes()).hexdigest()+'  vendor/'+name+'\n' for name in ['smogon-calc.min.js','smogon-data.min.js']))
         champions_raw=fetch(config['championsMoveOverrides']);champions_path=work/'champions-moves.ts';champions_path.write_bytes(champions_raw)

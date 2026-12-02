@@ -1,8 +1,8 @@
 /* Persistent models keep one-point adjustments cheap and off the UI thread. */
 'use strict';
 self.window=self;
-importScripts('vendor/smogon-data.min.js','vendor/smogon-calc.min.js',
-  'data/move-types.js?v=20261120-champions-types','data/balance-moves.js?v=20261121-multi-hit','multi-hit.js?v=20261121-full-attacks','battle.js?v=20261121-full-attacks','offense.js?v=20261121-full-attacks','defense.js?v=20261121-full-attacks');
+importScripts('vendor/smogon-data.min.js','vendor/smogon-calc.min.js?v=20261202-champions',
+  'data/move-types.js?v=20261120-champions-types','data/balance-moves.js?v=20261202-champions','multi-hit.js?v=20261121-full-attacks','battle.js?v=20261202-champions','offense.js?v=20261121-full-attacks','defense.js?v=20261202-champions');
 let context='',profiles=[],baselineRows=[],solutions=new Map(),thresholdCache=new Map(),version=0;
 const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
 const identity=row=>row.scenarioId || row.species.id;

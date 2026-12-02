@@ -93,6 +93,8 @@ Our selected ability is always preserved. The same selected weather is passed to
 
 When an ability is absent or disabled, the adapter passes **`No Ability`** into the engine. Empty strings are unsafe because the pinned engine’s Pokémon clone constructor replaces them with the species default. Regression tests verify that disabling Levitate permits Ground damage and disabling Sand Force removes its Sand boost, with no default ability silently restored.
 
+The **Attacker’s Fire Boost active** checkbox applies a ×1.5 modifier to the relevant attacking stat for Fire-type moves. It is shown for Flash Fire users and Mega forms that can carry the boost from their base form. The setting starts off, follows the corresponding Pokémon into Team Builder damage scenarios, and clears with **Reset Battle**.
+
 
 ## Usage-based nature defaults
 
@@ -194,12 +196,16 @@ OHKO tiers use one attack, 2HKO uses up to two, and 3HKO uses up to three. The o
 
 `data/ability-effects.js` contains short ability descriptions extracted from [Pokémon Showdown's official ability text](https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/abilities.ts), downloaded November 18, 2026. The MIT license is retained in `vendor/SHOWDOWN-LICENSE`. All 215 roster ability names have descriptions. Rebuild with `python3 scripts/build_ability_effects.py /path/to/abilities.ts`. These explain ability mechanics; displaying a description does not expand the calculator's modeled battle effects.
 
+The exporter supplies Champions-specific descriptions for Flash Fire and Stalwart based on the [December 2 balance patch](https://news.pokemon-home.com/en/page/877.html).
+
 
 ## Automated refresh and release (November 19, 2026)
 
 The hosting pipeline is documented in [HOSTING.md](HOSTING.md). `scripts/refresh_site_data.py` downloads source candidates into a temporary directory, checks published npm tarball integrity, regenerates usage/ability/item/move data, validates the snapshot and only then replaces local candidate files. GitHub's nightly workflow runs the complete browser/damage regression suite before it publishes those files to main. Failure leaves the production snapshot unchanged.
 
 Engine filenames are now stable (`vendor/smogon-calc.min.js`, `vendor/smogon-data.min.js`); `vendor/engine.json` and `vendor/SHA256SUMS` pin each accepted release and its integrity. `data/refresh-status.json` records source URLs/hashes and last successful check versus actual source-generation time. Balance metadata is reproducibly extracted by `scripts/extract_balance_moves.cjs` from the latest stable published `@pkmn/dex`, using the same fields as the original projection. Node is a refresh-time dependency only.
+
+After verifying the npm package, the updater applies the Mega Fire Boost patch to the Champions attack modifiers. The output checksum covers that patched bundle. Review the patch when an updated engine changes that modifier chain or gains native support.
 
 Nightly meta refresh discovers the newest complete matching Champions Singles/Doubles regulation pair in the latest three published months. The standalone script retains explicitly pinned format defaults unless `--discover-formats` is passed. The nightly job opts into discovery via `config/refresh.json` and records selected identifiers. Upstream data/engine publication delays remain possible, especially around balance patches.
 

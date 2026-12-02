@@ -194,6 +194,7 @@
                 </div>
               </div>
               <div id="abilityAssumptionRow" class="ability-assumption-row" aria-label="Opponent ability assumptions" hidden></div>
+              <label class="status-note" hidden><input id="fireBoost" type="checkbox" /> Attacker’s Fire Boost active</label>
               <div class="stat-stage-controls">
                 <fieldset id="attackerStageControl" class="stat-stage-control"><legend id="attackerStageLabel">Attacker offense (Atk / SpA)</legend><div class="stat-stage-options"></div></fieldset>
                 <fieldset id="defenderStageControl" class="stat-stage-control"><legend id="defenderStageLabel">Defender defense (Def / SpD)</legend><div class="stat-stage-options"></div></fieldset>
@@ -218,7 +219,7 @@
             <div class="inline-actions">
               <button id="itemColorsButton" type="button" class="mini-button" aria-controls="itemColorDialog">Item colors</button>
               <button id="clearOpponentsButton" class="mini-button">Clear Pokémon</button>
-              <button id="resetBattleButton" type="button" class="mini-button" title="Reset weather, terrain, fainted counts, all stat stages and opponent item, ability and nature overrides. Keep both rosters and our builds.">Reset Battle</button>
+              <button id="resetBattleButton" type="button" class="mini-button" title="Reset weather, terrain, fainted counts, Fire Boost, all stat stages and opponent item, ability and nature overrides. Keep both rosters and our builds.">Reset Battle</button>
             </div>
           </div>
 
@@ -251,17 +252,17 @@
     <script src="components/color-picker.js?v=20261118-saved-pokemon"></script>
     <datalist id="speciesList"></datalist>
     <script src="vendor/smogon-data.min.js"></script>
-    <script src="vendor/smogon-calc.min.js"></script>
+    <script src="vendor/smogon-calc.min.js?v=20261202-champions"></script>
     <script src="data/champions-roster.js?v=20261121-team-editing"></script>
     <script src="data/pokedex-numbers.js?v=20261128-dex-sort"></script>
     <script src="components/pokemon-forms.js?v=20261123-stance"></script>
     <script src="data/item-hints.js"></script>
     <script src="data/item-descriptions.js?v=20261121-team-editing"></script>
-    <script src="data/ability-effects.js?v=20261118-mega-toggle"></script>
+    <script src="data/ability-effects.js?v=20261202-champions"></script>
     <script src="data/item-sprites.js?v=20261118-mega-toggle"></script>
     <script src="team-files.js?v=20261128-held-stones-card-drag"></script>
     <script src="data/move-types.js?v=20261120-champions-types"></script>
-    <script src="data/balance-moves.js?v=20261123-categories"></script>
+    <script src="data/balance-moves.js?v=20261202-champions"></script>
     <script src="components/move-summary.js?v=20261121-move-archetypes"></script>
     <script src="components/reference-sets.js?v=20261124-tier-selection"></script>
     <script src="components/priority-moves.js?v=20261123-distinct-moves"></script>
@@ -269,16 +270,16 @@
     <script src="components/satisfying-moves.js?v=20261128-grid-stab"></script>
     <script src="components/pokemon-filters.js?v=20261128-dex-sort"></script>
     <script src="multi-hit.js?v=20261123-battle-assume-hits"></script>
-    <script src="battle.js?v=20261128-raw-stats"></script>
+    <script src="battle.js?v=20261202-champions"></script>
     <script src="offense.js?v=20261123-priority"></script>
-    <script src="defense.js?v=20261121-full-attacks"></script>
-    <script src="balance.js?v=20261121-full-attacks"></script>
+    <script src="defense.js?v=20261202-champions"></script>
+    <script src="balance.js?v=20261202-champions"></script>
     <script src="data/meta-usage.js?v=20261118-mega-toggle"></script>
     <script src="analytics.js?v=20261120-health-reports"></script>
     <script src="components/opponent-voice.js?v=20261124-space-tap-hold"></script>
     <div id="pokemonGridResults" class="search-results usage-choice-popup pokemon-grid-popup" aria-label="Pokémon results grid" popover="manual"></div>
-    <script src="app.js?v=20261128-roster-focus"></script>
-    <script src="components/tutorial.js?v=20261128-roster-focus"></script>
+    <script src="app.js?v=20261202-champions"></script>
+    <script src="components/tutorial.js?v=20261202-champions"></script>
     <script src="components/quick-tooltips.js?v=20261128-half-second-hover"></script>
   </body>
 </html>

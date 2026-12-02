@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-11-30T19:30:49.933870+00:00",
-  "rosterGeneratedAt": "2026-11-30T17:54:55.957Z",
+  "checkedAt": "2026-12-02T03:09:15.852615+00:00",
+  "rosterGeneratedAt": "2026-12-01T21:48:38.550Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "8eb5b3751a7d515bb2f43443b70f61599f735c5f635ec2f44dca2b4484365cb1",
+  "rosterSha256": "524834b791df02845a84496a1976a594329ec44b3e61a7c3eac9a84a5f29fb54",
   "engine": {
     "package": "@smogon/calc",
     "version": "0.12.0",
@@ -23,16 +23,16 @@
   },
   "formats": {
     "Singles": {
-      "month": "2026-10",
+      "month": "2026-11",
       "format": "gen9championsbssregmc",
-      "source": "https://www.smogon.com/stats/2026-10/gen9championsbssregmc-1630.txt",
-      "sha256": "c43dcf74a49c68198ef7a4847ed3cad73276992b6d991d7d9b548e66678822b2"
+      "source": "https://www.smogon.com/stats/2026-11/gen9championsbssregmc-1630.txt",
+      "sha256": "cc450a1eeb43974b3ead9122ad81d6f28087d7eb0fac2214c1eb3262258632a4"
     },
     "Doubles": {
-      "month": "2026-10",
+      "month": "2026-11",
       "format": "gen9championsvgc2026regmc",
-      "source": "https://www.smogon.com/stats/2026-10/gen9championsvgc2026regmc-1630.txt",
-      "sha256": "a7a3e79e77ff9162514c28503a141a1c5c2cf65f41e7423f620d6369cac03b7b"
+      "source": "https://www.smogon.com/stats/2026-11/gen9championsvgc2026regmc-1630.txt",
+      "sha256": "01f123dfab4d344a849a9745b7ba7b7c77be8160533d9090e7277c5296856ef2"
     }
   },
   "sources": {
@@ -54,11 +54,11 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "1a355ad2566ff2dab3f94f8b5763af8e7066afb449dc387e2331259eb0ad7937"
+      "sha256": "40c0b4cf5f8c60628fc50d3163ea9a8f553e61a5159a3e75e34437934d0b9b81"
     }
   },
   "usageDiscovery": {
-    "latestArchiveMonth": "2026-10",
+    "latestArchiveMonth": "2026-11",
     "skippedUnpublishedFormats": []
   }
 }

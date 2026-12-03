@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-02T03:09:15.852615+00:00",
-  "rosterGeneratedAt": "2026-12-01T21:48:38.550Z",
+  "checkedAt": "2026-12-03T13:10:01.284386+00:00",
+  "rosterGeneratedAt": "2026-12-03T11:52:06.059Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "524834b791df02845a84496a1976a594329ec44b3e61a7c3eac9a84a5f29fb54",
+  "rosterSha256": "6929560d0b4f9df233f5a8bf08988177cbaef9ac89a8fb8290e52e40717abdf6",
   "engine": {
     "package": "@smogon/calc",
     "version": "0.12.0",
@@ -19,7 +19,7 @@
     "sha256": "8802524c1b3ac34b62e5c4075d0c949041774bc162ba242fe1d3bc9c531657f4",
     "championsOverrides": {
       "source": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/moves.ts",
-      "sha256": "ea129b01aebd5735f9043e3ddb0857d523a3f4d72fedf6f3d5277f1f27f8f796"
+      "sha256": "714ecbf5dd6f029b286dd944c5f6366d40a6f2958d624c737aefba461d6d3cc8"
     }
   },
   "formats": {
@@ -39,15 +39,15 @@
   "sources": {
     "abilities": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/abilities.ts",
-      "sha256": "f6f2a0d4fc8be06cc6051d39e11f5f0a3d3d9d11020d5855b09c9b2f34a00568"
+      "sha256": "d15ef4af5707aa637425dc7d0d811f8a7d8f5ac462338b5901fbf9317cab699f"
     },
     "pokedex": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/pokedex.ts",
-      "sha256": "5e572601f4700f99835845eee5cd3e53362e43d885e2753fcc32418f636b83ed"
+      "sha256": "d5a43ae401ec72c69139b0dccd569874faa2de93047a647441c27420c4849457"
     },
     "items": {
       "url": "https://play.pokemonshowdown.com/data/items.js",
-      "sha256": "02dd05c6f78961de985a4af53cf8b662f6b12b4eb77eeca477f652f0db69d646"
+      "sha256": "40d0cc8529c41e3895158b3ea1d50ed081d0f4d689080999546c86daa9d62bd1"
     },
     "itemText": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/items.ts",
@@ -55,11 +55,20 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "40c0b4cf5f8c60628fc50d3163ea9a8f553e61a5159a3e75e34437934d0b9b81"
+      "sha256": "3e6e67bf6f7f0a1ef4dfc328a7837d27f269fe15954f0b783ec34ec54bc63854"
     }
   },
   "usageDiscovery": {
     "latestArchiveMonth": "2026-11",
     "skippedUnpublishedFormats": []
-  }
+  },
+  "usageCoverageChanges": [
+    "Doubles: 2 forms with sharply shorter lists of items",
+    "Doubles: 24 forms with sharply shorter lists of moves",
+    "Doubles: 62 forms without reported usage",
+    "Singles: 3 forms with sharply shorter lists of items",
+    "Singles: 24 forms with sharply shorter lists of moves",
+    "Singles: 1 form without reported items",
+    "Singles: 23 forms without reported usage"
+  ]
 }

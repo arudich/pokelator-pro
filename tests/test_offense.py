@@ -497,14 +497,18 @@ class OffenseTests(unittest.TestCase):
         self.assertFalse(self.page.locator('#builderOffenseTiers').is_hidden())
         self.assertEqual(self.page.locator('#builderPanelTitle').inner_text(),'Offense')
         self.assertFalse(self.page.locator('#builderOffenseAssumptions').is_hidden())
-        expected=self.evaluate('pokerData.filter(p=>p.usage.Doubles.rank<=100).flatMap(p=>Battle.fieldScenarios(p,appliedOpponentAbility(p),state)).length')
-        self.assertEqual(self.page.locator('[data-offense-species]').count(),expected)
+        def expected_scenarios(limit):
+            return self.evaluate("""limit => pokerData.filter(p=>{
+              const rank=p.usage?.[state.format]?.rank;
+              return Number.isInteger(rank) && rank<=limit;
+            }).flatMap(p=>Battle.fieldScenarios(p,appliedOpponentAbility(p),state)).length""",limit)
+        self.assertEqual(self.page.locator('[data-offense-species]').count(),expected_scenarios(100))
         for group in self.page.locator('[data-offense-group]').all():
             self.assertEqual(group.locator(':scope > .tier-icon-cloud').count(),1)
         cutoff=self.page.locator('#builderTopN');cutoff.fill('5');cutoff.press('Enter')
         self.assertEqual(self.page.locator('[data-offense-species="Sceptile"]').count(),
-                         int(self.evaluate("getPokemonByName('Sceptile').usage.Doubles.rank<=5")))
-        self.assertEqual(self.page.locator('[data-offense-species]').count(),self.evaluate('pokerData.filter(p=>p.usage.Doubles.rank<=5).flatMap(p=>Battle.fieldScenarios(p,appliedOpponentAbility(p),state)).length'))
+                         int(self.evaluate("(getPokemonByName('Sceptile').usage?.[state.format]?.rank ?? Infinity)<=5")))
+        self.assertEqual(self.page.locator('[data-offense-species]').count(),expected_scenarios(5))
         self.page.locator('[data-builder-panel="speed"]').click()
         self.assertEqual(cutoff.input_value(),'5')
         self.assertEqual(self.page.locator('#builderSpeedTie [data-tier-species="Sceptile"]').count(),1)

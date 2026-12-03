@@ -137,15 +137,17 @@ def audit_browser(url,output):
               const moveData=JSON.parse(moveText.slice(moveText.indexOf(' = ')+3).trim().replace(/;$/,''));
               coverage.moveEffects=Object.keys(moveData.moves).length;
               const mdMegas=[['Mega Latias','latias'],['Mega Latios','latios'],['Mega Heatran','heatran'],['Mega Tatsugiri','tatsugiri']];
-              const missingMegas=forms=>mdMegas.filter(([,id])=>!forms.some(form=>form.startsWith(id) && form.includes('mega')))
+              const missingMegas=forms=>mdMegas.filter(([,id])=>!forms.some(form=>
+                form.startsWith('mega'+id) || (form.startsWith(id) && form.includes('mega'))))
                 .map(([name])=>name);
               const engine=Array.from(Battle.generation.species);
+              const sourceForms=[...roster,...(window.CHAMPIONS_ROSTER.deferredForms || [])];
               const regulationGaps={
-                roster:missingMegas(roster.map(form=>calc.toID(form.id))),
+                'roster source':missingMegas(sourceForms.map(form=>calc.toID(form.id))),
                 'damage engine':missingMegas(engine.map(form=>form.id))
               };
-              if(!roster.some(form=>calc.toID(form.id).startsWith('greninja') && form.abilities.includes('Battle Bond')))
-                regulationGaps.roster.push('Battle Bond Greninja');
+              if(!sourceForms.some(form=>calc.toID(form.id).startsWith('greninja') && form.abilities.includes('Battle Bond')))
+                regulationGaps['roster source'].push('Battle Bond Greninja');
               if(!Battle.generation.abilities.get('battlebond') ||
                 !engine.some(form=>form.id.startsWith('greninja') && Object.values(form.abilities || {}).includes('Battle Bond')))
                 regulationGaps['damage engine'].push('Battle Bond Greninja');
@@ -157,7 +159,8 @@ def audit_browser(url,output):
               }));
               const metaLeaders=Object.fromEntries(Object.entries(window.META_USAGE.formats).map(([format,data])=>
                 [format,Object.values(data.species).sort((a,b)=>a.rank-b.rank).slice(0,20).map(({name,rank,percent})=>({name,rank,percent}))]));
-              return {...status,coverage,sourceLeaders,metaLeaders,regulationGaps,formats:window.META_USAGE.formats && Object.fromEntries(
+              return {...status,coverage,sourceLeaders,metaLeaders,regulationGaps,
+                deferredFormCount:sourceForms.length-roster.length,formats:window.META_USAGE.formats && Object.fromEntries(
                 Object.entries(window.META_USAGE.formats).map(([k,v])=>[k,{month:v.month,format:v.format,sha256:v.sha256,species:Object.keys(v.species).length}]))};
             }""")
             checks.append('Battle page loaded and calculated damage.')
@@ -220,7 +223,10 @@ def render_report(snapshot,checks,warnings,usage,baseline,run_url):
            f'- Last successful refresh: {snapshot.get("checkedAt","unavailable")}',
            f'- Engine: {snapshot.get("engine",{}).get("version","unavailable")}']
     for label,data in snapshot.get('formats',{}).items():lines.append(f'- {label} usage: {data["month"]} · {data["species"]} entries')
-    if snapshot.get('metaChanges'):lines+=['', '## Meta Changes',*['- '+change for change in snapshot['metaChanges']]]
+    if snapshot.get('deferredFormCount'):
+        lines.append(f'- Source forms awaiting calculator support: {snapshot["deferredFormCount"]}')
+    changes=snapshot.get('usageCoverageChanges',[])+snapshot.get('metaChanges',[])
+    if changes:lines+=['', '## Meta Changes',*['- '+change for change in changes]]
     lines+=['- Coverage compared with '+baseline['auditedAt'][:10]+'.' if baseline else '- A month-old comparison will become available after 25 days of reports.',
             '', '## Usage statistics']
     if usage.get('available'):

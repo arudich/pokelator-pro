@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-02",
+  "reviewedOn": "2026-12-03",
   "purpose": "Verified dispositions, not a blanket suppression list. Reopen when evidence contradicts a disposition.",
   "findings": [
     {
@@ -118,8 +118,13 @@
       "id": "december-2026-regulation-md-source-coverage",
       "disposition": "upstream-coverage-pending",
       "source": "https://champions-news.pokemon-home.com/en/page/878.html",
-      "verification": "On December 2 the current roster source and the Champions generation of calculator 0.12.0 both lacked Mega Latias, Mega Latios, Mega Heatran, Mega Tatsugiri, and Battle Bond Greninja. Health reporting inspects the deployed roster and calculator independently so support can clear as each source catches up.",
-      "reopenWhen": "The roster provides the additions or a published engine adds support. Verify picker, team save, and damage calculation together."
+      "verification": "The December 3 roster source contains all five M-D additions. The Champions generation of calculator 0.12.0 still lacks them. The updater records those and other unsupported source forms without exposing them in the calculator. The health report checks source and engine coverage independently.",
+      "reopenWhen": "A published engine adds support. Verify picker, team save, and damage calculation together."
+    },
+    {
+      "id": "season-m9-usage-coverage-change",
+      "disposition": "fixed",
+      "verification": "Nightly run 47061079220 rejected a complete Aggron Doubles four-move list after the season turnover. The December 3 refresh matched all 503 published CSVs against the roster index. Confirmed list reductions and omitted formats are recorded in the health report. Mismatched source rows, absent declared formats, and other schema or integrity failures still reject a refresh."
     },
     {
       "id": "usage-mixed-quote-links",
@@ -129,7 +134,7 @@
     {
       "id": "roster-identity-and-partial-category",
       "disposition": "fixed",
-      "verification": "Validator compares accepted identities, rejecting missing/same-count replacements. Sharp row loss also rejects partial category mass, while concentrated complete distributions are allowed. Regressions cover all four cases."
+      "verification": "Validator compares accepted identities, rejecting missing or same-count replacements. When the roster index confirms current CSV rows, verified reductions are reported. Unverified partial losses, rank gaps, and missing declared formats still reject a refresh."
     },
     {
       "id": "roster-evidence-size-cap",

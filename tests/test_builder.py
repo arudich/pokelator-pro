@@ -157,7 +157,7 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual([r['species']['stats']['spe'] for r in groups['max-speed-tie']],[59])
         self.assertTrue(next(r for r in groups['low-investment'] if r['species']['stats']['spe']==100)['tie'])
 
-    def test_builder_lists_every_form_in_speed_order_and_centers_base_tie(self):
+    def test_builder_lists_eligible_forms_in_speed_order_and_centers_base_tie(self):
         self.load()
         before=self.evaluate('JSON.stringify(state.ourTeam)')
         self.page.locator('#teamBuilderButton').click();self.assert_centered()
@@ -165,7 +165,13 @@ class BuilderTests(unittest.TestCase):
         self.page.locator('#builderTopN').press('Enter');self.assert_centered()
         self.assertTrue(self.page.locator('.battle-panel').is_hidden())
         self.assertTrue(self.page.locator('.opponent-panel').is_hidden())
-        self.assertEqual(self.page.locator('.tier-pokemon').count(),self.evaluate('pokerData.length'))
+        expected=self.evaluate("""() => {
+          const baseSpeed=battleSpecies(state.ourTeam[state.activeOurIndex],'our').stats.spe;
+          return pokerData.filter(p=>p.stats.spe===baseSpeed || Number.isInteger(p.usage?.[state.format]?.rank))
+            .map(p=>p.id).sort();
+        }""")
+        actual=self.page.locator('.tier-pokemon').evaluate_all('(rows)=>rows.map(r=>r.dataset.tierSpecies).sort()')
+        self.assertEqual(actual,expected)
         speeds=self.page.locator('.tier-pokemon').evaluate_all('(rows)=>rows.map(row=>getPokemonByName(row.dataset.tierSpecies).stats.spe)')
         self.assertEqual(speeds,sorted(speeds,reverse=True))
         self.assertEqual(before,self.evaluate('JSON.stringify(state.ourTeam)'))

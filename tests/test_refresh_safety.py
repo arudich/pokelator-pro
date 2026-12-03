@@ -11,13 +11,65 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 from refresh_meta_usage import snapshot,parse_usage
 from validate_site_data import payload,validate
-from build_roster import build
+from build_roster import build, verify_usage_summary
+from refresh_site_data import defer_unsupported_forms
 
 INDEX=''.join(f'<a href="{name}-1630.txt">' for name in ['gen9championsbssregmc','gen9championsvgc2026regmc'])
 TABLE=('Total battles: 1000\n'+''.join(f' | {i} | Species{i} | 0.5% | 10 |\n' for i in range(1,101))).encode()
 
 
 class RefreshSafetyTests(unittest.TestCase):
+    def test_source_summary_catches_truncation_and_marks_unreported_items(self):
+        moves=[{'name':name,'rank':rank,'percent':100}
+               for rank,name in enumerate(('Protect','Iron Defense','Heavy Slam','Body Press'),1)]
+        usage={'rank':12,'moves':moves,'items':[],'abilities':[],'natures':[],'spreads':[]}
+        index={'Doubles':{'position':12,'values':{'move':[row['name'] for row in moves]},
+                          'top':{'move':{'percentage_value':100}}}}
+        verify_usage_summary({'Doubles':usage},index,'Aggron')
+        self.assertIs(usage['itemsReported'],False)
+        with self.assertRaisesRegex(ValueError,'moves disagree'):
+            verify_usage_summary({'Doubles':{**usage,'moves':moves[:-1]}},index,'Aggron')
+        with self.assertRaisesRegex(ValueError,'formats disagree'):
+            verify_usage_summary({},index,'Aggron')
+
+    def test_verified_coverage_changes_are_reported_while_expected_formats_stay_required(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);baseline=root/'previous'
+            shutil.copytree(ROOT/'data',root/'data');shutil.copytree(ROOT/'vendor',root/'vendor')
+            (baseline/'data').mkdir(parents=True)
+            shutil.copyfile(root/'data/meta-usage.js',baseline/'data/meta-usage.js')
+            roster=payload(root/'data/champions-roster.js')
+            aggron=next(p for p in roster['pokemon'] if p['id']=='Aggron')
+            usage={'name':'Aggron','rank':1,
+                   'moves':[{'name':f'Move {rank}','percent':40,'rank':rank} for rank in range(1,11)],
+                   'items':[{'name':'Leftovers','percent':100,'rank':1}],
+                   'abilities':[{'name':'Sturdy','percent':100,'rank':1}],
+                   'natures':[{'name':'Impish','percent':100,'rank':1}],
+                   'spreads':[{'investment':dict.fromkeys(('hp','atk','def','spa','spd','spe'),0),
+                               'percent':100,'rank':1}]}
+            aggron['usage']={'Doubles':usage,'Singles':usage}
+            aggron['expectedUsageFormats']=['Singles','Doubles']
+            roster_file='data/champions-roster.js'
+            (baseline/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
+            del aggron['usage']['Singles']
+            usage.update(moves=[{**row,'percent':100} for row in usage['moves'][:4]],items=[],itemsReported=False)
+            (root/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
+            with self.assertRaisesRegex(ValueError,'Aggron.*missing expected usage formats'):
+                validate(root,baseline_root=baseline,verified_usage=True)
+            aggron['expectedUsageFormats']=['Doubles']
+            (root/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
+            notices=validate(root,baseline_root=baseline,verified_usage=True)
+            self.assertIn('Doubles: 1 form with sharply shorter lists of moves',notices)
+            self.assertIn('Doubles: 1 form without reported items',notices)
+            self.assertIn('Singles: 1 form without reported usage',notices)
+
+    def test_new_source_forms_wait_for_calculator_support(self):
+        roster={'pokemon':[{'id':'Aegislash','name':'Aegislash','abilities':['Stance Change']},
+                           {'id':'New-Form','name':'New Form','abilities':['No Ability']}]}
+        defer_unsupported_forms(roster,{'aegislashshield'})
+        self.assertEqual([form['id'] for form in roster['pokemon']],['Aegislash'])
+        self.assertEqual([form['id'] for form in roster['deferredForms']],['New-Form'])
+
     def test_csv_percentage_loss_is_rejected_even_when_rows_and_ranks_are_intact(self):
         fixture=ROOT/'tests/fixtures/furfrou-usage.csv'
         original=list(csv.DictReader(io.StringIO(fixture.read_text())))
@@ -128,15 +180,15 @@ class RefreshSafetyTests(unittest.TestCase):
         self.assertEqual(data['discovery']['skippedUnpublishedFormats'],[])
 
     def test_missing_format_and_empty_category_are_rejected_with_identity(self):
-        for mutation,message in [('format','Gogoat.*Singles'),('category','Furfrou.*Doubles.*spreads')]:
+        for mutation,format in [('format','Singles'),('category','Doubles')]:
             with tempfile.TemporaryDirectory() as temp:
                 root=Path(temp);shutil.copytree(ROOT/'data',root/'data');shutil.copytree(ROOT/'vendor',root/'vendor')
                 roster=payload(root/'data/champions-roster.js')
-                species=next(p for p in roster['pokemon'] if p['id']==('Gogoat' if mutation=='format' else 'Furfrou'))
-                if mutation=='format':del species['usage']['Singles']
-                else:species['usage']['Doubles']['spreads']=[]
+                species=next(p for p in roster['pokemon'] if format in p['usage'])
+                if mutation=='format':del species['usage'][format]
+                else:species['usage'][format]['spreads']=[]
                 (root/'data/champions-roster.js').write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
-                with self.assertRaisesRegex(ValueError,message):validate(root)
+                with self.assertRaisesRegex(ValueError,f'{species["id"]}.*{format}'):validate(root)
 
     def test_a_plausible_but_large_meta_coverage_drop_needs_review(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -154,16 +206,19 @@ class RefreshSafetyTests(unittest.TestCase):
                 if mutation=='missing':roster['pokemon']=[p for p in roster['pokemon'] if p['id']!='Gogoat']
                 elif mutation=='replacement':next(p for p in roster['pokemon'] if p['id']=='Gogoat')['id']='UnexpectedReplacement'
                 else:
-                    species=next(p for p in roster['pokemon'] if p['id']=='Furfrou')
+                    species=next(p for p in roster['pokemon']
+                                 if len(p['usage'].get('Doubles',{}).get('spreads',[]))>=5
+                                 and (p['usage']['Doubles']['spreads'][0]['percent'] or 0)<95)
                     species['usage']['Doubles']['spreads']=species['usage']['Doubles']['spreads'][:1]
                 (root/'data/champions-roster.js').write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
-                with self.assertRaisesRegex(ValueError,'Gogoat|Furfrou Doubles: spreads sharply reduced'):validate(root)
+                with self.assertRaisesRegex(ValueError,'Gogoat|Doubles: spreads sharply reduced'):validate(root)
 
     def test_concentrated_but_complete_distribution_is_not_called_truncated(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);shutil.copytree(ROOT/'data',root/'data');shutil.copytree(ROOT/'vendor',root/'vendor')
             roster=payload(root/'data/champions-roster.js')
-            usage=next(p for p in roster['pokemon'] if p['id']=='Furfrou')['usage']['Doubles']
+            usage=next(p['usage']['Doubles'] for p in roster['pokemon']
+                       if len(p['usage'].get('Doubles',{}).get('spreads',[]))>=5)
             usage['spreads']=usage['spreads'][:1];usage['spreads'][0]['percent']=100
             (root/'data/champions-roster.js').write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
             validate(root)
@@ -174,12 +229,14 @@ class RefreshSafetyTests(unittest.TestCase):
             original=payload(root/'data/champions-roster.js')
             for category in ['moves','items','abilities','natures','spreads']:
                 roster=json.loads(json.dumps(original))
-                species=next(p for p in roster['pokemon'] if len(p['usage']['Doubles'][category])>=3)
+                species=next(p for p in roster['pokemon']
+                             if len(p['usage'].get('Doubles',{}).get(category,[]))>=3)
                 del species['usage']['Doubles'][category][1]
                 (root/'data/champions-roster.js').write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
                 with self.assertRaisesRegex(ValueError,'nonconsecutive '+category+' ranks'):validate(root)
             roster=json.loads(json.dumps(original))
-            species=next(p for p in roster['pokemon'] if p['id']=='Furfrou')
-            species['usage']['Doubles']['spreads']=species['usage']['Doubles']['spreads'][:-1]
+            usage=next(p['usage']['Doubles'] for p in roster['pokemon']
+                       if len(p['usage'].get('Doubles',{}).get('spreads',[]))>=3)
+            usage['spreads']=usage['spreads'][:-1]
             (root/'data/champions-roster.js').write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
             validate(root)

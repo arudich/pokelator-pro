@@ -76,6 +76,18 @@ def patch_mega_fire_boost(bundle):
         raise ValueError('Champions attack modifiers changed; review the Mega Fire Boost patch')
     return bundle[:end] + 'a.species.championsFireBoost&&i.hasType("Fire")&&o.push(6144),' + bundle[end:]
 
+def defer_unsupported_forms(roster, engine_ids):
+    aliases = {'Aegislash': 'Aegislash-Shield', 'Vivillon-Icy Snow': 'Vivillon'}
+    supported, deferred = [], []
+    for form in roster['pokemon']:
+        engine_id = re.sub('[^a-z0-9]', '', aliases.get(form['id'], form['id']).lower())
+        if engine_id in engine_ids:
+            supported.append(form)
+        else:
+            deferred.append({field: form[field] for field in ('id', 'name', 'abilities')})
+    roster['pokemon'] = supported
+    roster['deferredForms'] = deferred
+
 
 def pokedex_numbers(source):
     numbers={name:int(number) for name,number in re.findall(r'^\t([a-z0-9]+): \{\s*\n\s*num: (\d+),',source,re.M) if int(number)>0}
@@ -92,7 +104,7 @@ def main():
         print('Downloading Champions roster and current usage…',flush=True)
         index_raw=fetch(config['roster']);index=json.loads(index_raw);index_path=work/'pokemon-index.json';index_path.write_bytes(index_raw)
         download(index_path,work/'usage',refresh=True)
-        roster=build_roster(index,work/'usage');write_js(stage/'data/champions-roster.js','CHAMPIONS_ROSTER',roster)
+        roster=build_roster(index,work/'usage',verify_usage=True)
         print('Refreshing published Champions meta usage…',flush=True)
         meta=snapshot(cutoff=config['usageRatingCutoff'],discover=config['discoverCurrentRegulation'],fetcher=fetch)
         previous=payload(ROOT/'data/meta-usage.js')
@@ -101,6 +113,13 @@ def main():
         print('Refreshing calculator and supplemental move metadata…',flush=True)
         engine_dir,engine=package(config['enginePackage'],work/'calc')
         move_dir,moves=package(config['movePackage'],work/'dex')
+        engine_species=subprocess.check_output(['node','-e',
+            'const {Generations}=require(process.argv[1]); console.log(JSON.stringify([...Generations.get(0).species].map(form=>form.id)));',
+            str(engine_dir)])
+        defer_unsupported_forms(roster,set(json.loads(engine_species)))
+        if roster['deferredForms']:
+            print(f'Holding {len(roster["deferredForms"])} source forms pending calculator support',flush=True)
+        write_js(stage/'data/champions-roster.js','CHAMPIONS_ROSTER',roster)
         calc_bundle=(engine_dir/'dist/production.min.js').read_text()
         (stage/'vendor/smogon-calc.min.js').write_text(patch_mega_fire_boost(calc_bundle))
         shutil.copy2(engine_dir/'dist/data/production.min.js',stage/'vendor/smogon-data.min.js')
@@ -126,12 +145,12 @@ def main():
         write_js(stage/'data/item-sprites.js','ITEM_SPRITES',sprites)
         missing=sorted({name for p in roster['pokemon'] for name in p['abilities'] if re.sub('[^a-z0-9]','',name.lower()) not in abilities})
         if missing:raise ValueError('Missing ability descriptions: '+', '.join(missing))
+        coverage_changes=validate(stage,verified_usage=True)
         status={'checkedAt':checked,'rosterGeneratedAt':roster['generatedAt'],'rosterSource':config['roster'],'rosterSha256':hashlib.sha256(index_raw).hexdigest(),
           'engine':engine,'moveMetadata':moves,'formats':{key:{field:value[field] for field in ['month','format','source','sha256']} for key,value in meta['formats'].items()},
           'sources':{key:{'url':urls[key],'sha256':hashlib.sha256(raw).hexdigest()} for key,raw in source_bytes.items()},
-          'usageDiscovery':meta.get('discovery',{})}
+          'usageDiscovery':meta.get('discovery',{}),'usageCoverageChanges':coverage_changes}
         (stage/'data/refresh-status.json').write_text(json.dumps(status,indent=2)+'\n')
-        validate(stage)
         # No live checkout files change until every download/build/structural check succeeds.
         for folder in ['data','vendor']:
             for source in (stage/folder).iterdir():

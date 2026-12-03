@@ -55,6 +55,8 @@ The schedule is **06:23 UTC**, approximately 1:23 a.m. New York standard time / 
 4. Validate schemas, stat budgets, source coverage and bundle checksums. Run the browser, damage, optimizer and packaging regression suite.
 5. Only after success, commit the verified `data/` and `vendor/` snapshot to main. Cloudflare deploys that push. The publishing job refuses to overwrite main if a contributor changed it during validation.
 
+The refresh cross-checks CSV formats, category entries, and top usage percentages against the source roster index. Confirmed coverage drops are recorded in the health report. Forms awaiting calculator support are recorded in the snapshot and join the selectable roster when the engine supports them.
+
 `data/refresh-status.json` records the last successful source check, roster generation time, regulation/month and exact engine/package hashes. The daily check record creates repository activity even when the source contents are unchanged, helping avoid GitHub's 60-day inactivity shutdown for scheduled public workflows. If updates fail continuously, GitHub can eventually disable the schedule; enable failure notifications for this workflow and inspect the Actions page.
 
 On any download, validation or regression failure, no update is pushed, so the last deployed snapshot stays live. The failed step and job summary identify what needs attention. Run the workflow manually after fixing it. Original source downloads are temporary, not committed.

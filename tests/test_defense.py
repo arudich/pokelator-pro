@@ -141,12 +141,12 @@ class DefenseTests(unittest.TestCase):
             self.assertEqual(row['cached']['kind'],row['direct']['kind'])
 
     def test_coordinate_search_compares_well_with_brute_force_at_32_free_points(self):
-        self.load()
+        self.load(frozen_usage=True)
         cases=self.evaluate("""async () => {
           const results=[];
           for (const name of ['Mega Chandelure','Salamence','Sylveon']) {
             const ours=sanitizeTeamEntry({name,investment:{spa:32,spe:2}}),before=JSON.stringify(ours);
-            const profiles=['Kingambit','Mega Medicham','Gardevoir','Garchomp','Sylveon','Basculegion'].map(name=>{
+            const profiles=['Kingambit','Mega Kangaskhan','Gardevoir','Garchomp','Sylveon','Basculegion Female'].map(name=>{
               const attacker=getPokemonByName(name);
               return Defense.profile(attacker,getPokemonByName(ours.name),ours,getUsage(attacker),{
                 format:'Doubles',attackerAbility:appliedOpponentAbility(attacker),

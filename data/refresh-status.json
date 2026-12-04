@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-03T13:10:01.284386+00:00",
-  "rosterGeneratedAt": "2026-12-03T11:52:06.059Z",
+  "checkedAt": "2026-12-04T20:05:49.373734+00:00",
+  "rosterGeneratedAt": "2026-12-04T16:04:19.596Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "6929560d0b4f9df233f5a8bf08988177cbaef9ac89a8fb8290e52e40717abdf6",
+  "rosterSha256": "9f21b5eb91e7c91a699f014b8900b3c261efaf20b61a6e64174ede95dac98cf0",
   "engine": {
     "package": "@smogon/calc",
     "version": "0.12.0",
@@ -55,7 +55,7 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "3e6e67bf6f7f0a1ef4dfc328a7837d27f269fe15954f0b783ec34ec54bc63854"
+      "sha256": "8c6ce169b6ef91eafbe40b33d6b55e2b6375aa05b055537b07b9fdcf9329c7d9"
     }
   },
   "usageDiscovery": {
@@ -63,12 +63,7 @@
     "skippedUnpublishedFormats": []
   },
   "usageCoverageChanges": [
-    "Doubles: 2 forms with sharply shorter lists of items",
-    "Doubles: 24 forms with sharply shorter lists of moves",
-    "Doubles: 62 forms without reported usage",
-    "Singles: 3 forms with sharply shorter lists of items",
-    "Singles: 24 forms with sharply shorter lists of moves",
-    "Singles: 1 form without reported items",
-    "Singles: 23 forms without reported usage"
+    "Doubles: 4 forms without reported items",
+    "Singles: 1 form without reported items"
   ]
 }

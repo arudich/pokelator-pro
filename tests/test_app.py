@@ -1042,7 +1042,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(original,self.evaluate('JSON.stringify(state.ourTeam)'))
 
     def test_controls_persist_per_pokemon_and_direction(self):
-        self.load()
+        self.load(frozen_usage=True)
         def choose(role,value):
             self.page.locator(f'#{role}StageControl input[value="{value}"]').locator('..').click()
         def selected(role):

@@ -60,7 +60,12 @@ class RefreshSafetyTests(unittest.TestCase):
             (root/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
             notices=validate(root,baseline_root=baseline,verified_usage=True)
             self.assertIn('Doubles: 1 form with sharply shorter lists of moves',notices)
-            self.assertIn('Doubles: 1 form without reported items',notices)
+            unreported_items=1+sum(
+                species['usage'].get('Doubles',{}).get('itemsReported') is False
+                for species in roster['pokemon'] if species is not aggron
+            )
+            noun='form' if unreported_items==1 else 'forms'
+            self.assertIn(f'Doubles: {unreported_items} {noun} without reported items',notices)
             self.assertIn('Singles: 1 form without reported usage',notices)
 
     def test_new_source_forms_wait_for_calculator_support(self):

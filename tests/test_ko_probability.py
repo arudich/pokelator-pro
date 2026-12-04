@@ -60,14 +60,16 @@ class KOProbabilityTests(unittest.TestCase):
         self.assertAlmostEqual(result['rare'],0.05)
 
     def test_badges_lower_left_survive_previews_and_defense_workers(self):
-        self.load()
+        self.load(frozen_usage=True)
         self.evaluate("""() => {
+          builderRoster=()=>['Kingambit','Garchomp','Sylveon'].map(getPokemonByName);
           state.ourTeam=[sanitizeTeamEntry({name:'Garchomp',investment:{hp:2,atk:32,spe:32},moveSet:['Dragon Claw']})];
-          state.activeOurIndex=0;state.builderTopN=3;render();
+          state.activeOurIndex=0;render();
         }""")
         self.page.locator('#teamBuilderButton').click()
         self.page.locator('[data-builder-panel="offense"]').click()
         icons=self.page.locator('[data-offense-species]')
+        self.assertGreater(icons.count(),0)
         self.assertEqual(self.page.locator('.ko-chance-badge').count(),icons.count())
         self.assertTrue(self.evaluate("""() => [...document.querySelectorAll('.ko-chance-badge')].every(b=>{
           const badge=b.getBoundingClientRect(),icon=b.parentElement.getBoundingClientRect();

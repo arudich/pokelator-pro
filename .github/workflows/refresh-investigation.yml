@@ -50,10 +50,29 @@ jobs:
     uses: ./.github/workflows/verified-refresh.yml
     with:
       recovery: true
+  publish:
+    needs: recover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: verified-nightly
+    permissions:
+      contents: read
+    concurrency:
+      group: nightly-refresh-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/publish-refresh
+        with:
+          base: ${{ needs.recover.outputs.base }}
+          deploy-key: ${{ secrets.NIGHTLY_DEPLOY_KEY }}
   notify:
-    needs: [assess, recover]
+    needs: [assess, recover, publish]
     if: >-
-      ${{ !cancelled() && (needs.recover.result == 'failure' ||
+      ${{ !cancelled() && (needs.recover.result == 'failure' || needs.publish.result == 'failure' ||
       (needs.assess.result == 'failure' && needs.recover.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -73,7 +92,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SOURCE_RUN: ${{ inputs.source_run || github.event.workflow_run.id }}
-          RECOVERY_RESULT: ${{ needs.recover.result }}
+          RECOVERY_RESULT: ${{ needs.recover.result == 'failure' && 'failure' || needs.publish.result }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           HEALTH_EMAIL_TO: ${{ secrets.HEALTH_EMAIL_TO }}
           HEALTH_EMAIL_FROM: ${{ secrets.HEALTH_EMAIL_FROM }}

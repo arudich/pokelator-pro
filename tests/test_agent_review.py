@@ -84,6 +84,18 @@ class AgentReviewTests(unittest.TestCase):
         self.assertIn('default: false',review)
         self.assertEqual(review.count('if: inputs.paid_review'),2)
 
+    def test_scheduled_and_recovery_publishers_bind_the_protected_environment(self):
+        workflows=Path(__file__).resolve().parents[1]/'.github/workflows'
+        for caller in ('nightly-refresh.yml','refresh-investigation.yml'):
+            with self.subTest(caller=caller):
+                workflow=(workflows/caller).read_text()
+                self.assertIn('uses: ./.github/workflows/verified-refresh.yml',workflow)
+                publisher=workflow.split('\n  publish:\n',1)[1].split('\n  notify:',1)[0]
+                self.assertIn('environment: verified-nightly',publisher)
+                self.assertIn('uses: ./.github/actions/publish-refresh',publisher)
+                self.assertIn('deploy-key: ${{ secrets.NIGHTLY_DEPLOY_KEY }}',publisher)
+        self.assertNotIn('NIGHTLY_DEPLOY_KEY',(workflows/'verified-refresh.yml').read_text())
+
     def test_email_is_concise_without_discarding_full_artifact_evidence(self):
         data={'status':'attention','summary':'A refresh was blocked.',
               'findings':[{'severity':'high','finding':'The CSV species differs.',

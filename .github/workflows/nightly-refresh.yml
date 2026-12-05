@@ -8,3 +8,22 @@ permissions:
 jobs:
   verify:
     uses: ./.github/workflows/verified-refresh.yml
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: verified-nightly
+    permissions:
+      contents: read
+    concurrency:
+      group: nightly-refresh-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/publish-refresh
+        with:
+          base: ${{ needs.verify.outputs.base }}
+          deploy-key: ${{ secrets.NIGHTLY_DEPLOY_KEY }}

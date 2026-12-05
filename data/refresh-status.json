@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-04T20:05:49.373734+00:00",
-  "rosterGeneratedAt": "2026-12-04T16:04:19.596Z",
+  "checkedAt": "2026-12-05T16:19:59.402167+00:00",
+  "rosterGeneratedAt": "2026-12-05T14:02:34.065Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "9f21b5eb91e7c91a699f014b8900b3c261efaf20b61a6e64174ede95dac98cf0",
+  "rosterSha256": "d174d552ec2171d738340b705f2ff61295586b2cbc42b3b08217c650333ea5bf",
   "engine": {
     "package": "@smogon/calc",
     "version": "0.12.0",
@@ -39,7 +39,7 @@
   "sources": {
     "abilities": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/abilities.ts",
-      "sha256": "d15ef4af5707aa637425dc7d0d811f8a7d8f5ac462338b5901fbf9317cab699f"
+      "sha256": "1bbfd43fce1126e4a92f5f08751c30b04fa7ef36f40957a4b02acacb77a61416"
     },
     "pokedex": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/pokedex.ts",
@@ -55,15 +55,12 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "8c6ce169b6ef91eafbe40b33d6b55e2b6375aa05b055537b07b9fdcf9329c7d9"
+      "sha256": "3589b7827ccc767c9f97c667f825933589715389afcac7e20ae75129c6c65305"
     }
   },
   "usageDiscovery": {
     "latestArchiveMonth": "2026-11",
     "skippedUnpublishedFormats": []
   },
-  "usageCoverageChanges": [
-    "Doubles: 4 forms without reported items",
-    "Singles: 1 form without reported items"
-  ]
+  "usageCoverageChanges": []
 }

@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-from site_health import request_json,send_email
+from site_health import request_json,send_email,timestamp
 from validate_site_data import payload
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -45,23 +45,55 @@ def github(path):
                         {'Authorization':'Bearer '+os.environ['GITHUB_TOKEN']})
 
 
-def notify_failure(run_id):
-    """Send deterministic failure details without upstream collection or an AI call."""
-    repo=os.environ['GITHUB_REPOSITORY']
+def unresolved_nightly(run_id):
     run=github(f'actions/runs/{run_id}')
-    if run['head_branch']!='main' or run.get('head_repository',{}).get('full_name')!=repo:
-        raise ValueError('Only this repository main branch can supply failure notifications')
-    if run.get('conclusion')!='failure':raise ValueError('Source workflow has not failed')
+    if (run.get('path')!='.github/workflows/nightly-refresh.yml' or run['head_branch']!='main'
+        or run.get('head_repository',{}).get('full_name')!=os.environ['GITHUB_REPOSITORY']):
+        raise ValueError('Expected this repository’s main-branch nightly refresh')
+    if run.get('status')!='completed' or run.get('conclusion') not in ('failure','timed_out'):
+        print('The source run is active or no longer failed.')
+        return None
+    checked=json.loads((ROOT/'data/refresh-status.json').read_text())['checkedAt']
+    if timestamp(checked)>=timestamp(run['run_started_at']):
+        print('Main already contains a verified refresh checked since the failed attempt started.')
+        return None
+    return run
+
+
+def job_failures(jobs):
     failures=[]
-    for job in github(f'actions/runs/{run_id}/jobs?per_page=100')['jobs']:
+    for job in jobs:
+        steps=[step['name'] for step in job.get('steps',[]) if step.get('conclusion') in ('failure','timed_out')]
+        failures.extend(f'{job["name"]}: {step}' for step in steps)
+        if not steps and job.get('conclusion') in ('failure','timed_out'):
+            failures.append(f'{job["name"]}: {job["conclusion"]}')
+    return failures
+
+
+def notify_failure(run_id):
+    run=unresolved_nightly(run_id)
+    if not run:return
+    recovery_id=os.environ['GITHUB_RUN_ID']
+    recovery_url=f'https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{recovery_id}'
+    original=job_failures(github(f'actions/runs/{run_id}/jobs?per_page=100')['jobs'])
+    jobs=github(f'actions/runs/{recovery_id}/jobs?per_page=100')['jobs']
+    failures=job_failures(jobs)
+    if os.environ['RECOVERY_RESULT']=='failure':
+        summary='Automatic recovery failed. The fresh update could not be verified or published.'
+    else:
+        summary='The automation could not start the recovery run.'
+    last_verified=json.loads((ROOT/'data/refresh-status.json').read_text())['checkedAt']
+    lines=[summary,f'Last verified data check: {last_verified}', '',
+           'Original failure',*original,run['html_url'],'','Recovery',*failures]
+    for job in jobs:
         for step in job.get('steps',[]):
-            if step.get('conclusion')=='failure':failures.append(f'{job["name"]}: {step["name"]}')
-    lines=[f'{run["name"]} failed.',*['- '+step for step in failures],
-           '', 'The update was not published; the previous deployed snapshot remains live.',
-           'No paid AI review was requested. Share this email with your coding assistant to investigate.',
-           '', 'Workflow and logs: '+run['html_url']]
-    send_email('\n'.join(lines),failures or ['Workflow failed.'],f'refresh-failure-{run_id}',None,run['html_url'])
-    print('Failure notification sent without a paid AI review.')
+            if step['name']=='Replay failed tests against published data' and step.get('conclusion') in ('success','failure'):
+                lines.append('Published-data replay: '+step['conclusion']+'. See the recovery summary for individual tests.')
+    diagnosis=Path(os.environ['RUNNER_TEMP'])/'diagnosis/test-diagnosis.txt'
+    if diagnosis.is_file():lines.append(diagnosis.read_text()[:3000])
+    lines.append(recovery_url)
+    send_email('\n'.join(lines),failures or [summary],f'refresh-failure-{run_id}',None,recovery_url)
+    print('Unresolved nightly failure notification sent.')
 
 
 def source_evidence(run_id,directory):
@@ -176,11 +208,15 @@ def deliver(directory,result,outcome):
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('mode',choices=['prepare','deliver','notify-failure'])
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('mode',choices=['prepare','deliver','check-recovery','notify-failure'])
     parser.add_argument('--source-run');parser.add_argument('--directory',default='review-input')
     parser.add_argument('--outcome',default='failure');parser.add_argument('--result',default='review-result/assessment.json')
     args=parser.parse_args()
-    if args.mode=='notify-failure':notify_failure(int(args.source_run))
+    if args.mode=='check-recovery':
+        needed=bool(unresolved_nightly(int(args.source_run)))
+        with open(os.environ['GITHUB_OUTPUT'],'a') as output:
+            print('needed='+str(needed).lower(),file=output)
+    elif args.mode=='notify-failure':notify_failure(int(args.source_run))
     elif args.mode=='prepare':source_evidence(int(args.source_run),Path(args.directory))
     else:deliver(Path(args.directory),Path(args.result),args.outcome)
 

@@ -1,0 +1,101 @@
+name: Verify and publish a refresh
+on:
+  workflow_call:
+    inputs:
+      recovery:
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: nightly-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.repository == 'arudich/pokelator-pro' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.recovery && 50 || 30 }}
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/refresh_site_data.py
+      - run: node --test tests/test_usage_endpoint.mjs tests/test_move_effect_projection.mjs
+      - id: suite
+        name: Run regression tests on the fresh candidate
+        run: python scripts/check_refresh_tests.py candidate
+      - name: Check out the published data for diagnosis
+        if: failure() && inputs.recovery && steps.suite.outcome == 'failure'
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ steps.base.outputs.sha }}
+          path: published
+          persist-credentials: false
+      - name: Replay failed tests against published data
+        if: failure() && inputs.recovery && steps.suite.outcome == 'failure'
+        working-directory: published
+        run: python scripts/check_refresh_tests.py published
+      - name: Save test diagnosis
+        if: failure() && inputs.recovery && steps.suite.outcome == 'failure'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: refresh-test-diagnosis
+          path: ${{ runner.temp }}/test-diagnosis.txt
+          retention-days: 7
+          overwrite: true
+      - run: python scripts/build_site.py
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: verified-refresh
+          path: |
+            data/
+            vendor/
+          retention-days: 7
+      - if: failure()
+        run: echo 'Refresh rejected. The last successful production snapshot remains live. Inspect the failed step.' >> "$GITHUB_STEP_SUMMARY"
+  publish:
+    needs: refresh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: verified-nightly
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: verified-refresh
+          path: /tmp/verified-refresh
+      - name: Publish verified snapshot
+        env:
+          EXPECTED_BASE: ${{ needs.refresh.outputs.base }}
+          NIGHTLY_DEPLOY_KEY: ${{ secrets.NIGHTLY_DEPLOY_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_BASE" || { echo 'main changed during validation. A fresh candidate is required.'; exit 1; }
+          cp -R /tmp/verified-refresh/data/. data/
+          cp -R /tmp/verified-refresh/vendor/. vendor/
+          git add -- data vendor
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh verified Champions data and engine'
+          python3 scripts/publish_verified.py

@@ -6,34 +6,56 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
-from agent_review import unavailable_reason,validated_review,deliver,email_review,notify_failure,source_evidence
+from agent_review import unavailable_reason,validated_review,deliver,email_review,notify_failure,source_evidence,unresolved_nightly
 
 
 class AgentReviewTests(unittest.TestCase):
-    def test_nightly_failure_email_does_not_collect_upstream_or_request_ai(self):
-        run={'head_branch':'main','head_repository':{'full_name':'owner/repo'},'conclusion':'failure',
-             'name':'Nightly data and engine refresh','html_url':'https://example.test/run'}
-        jobs={'jobs':[{'name':'refresh','steps':[{'name':'Browser tests','conclusion':'failure'}]}]}
-        with patch.dict('os.environ',{'GITHUB_REPOSITORY':'owner/repo'}),\
-             patch('agent_review.github',side_effect=[run,jobs]) as github,\
-             patch('agent_review.download') as download,patch('review_sources.collect') as collect,\
-             patch('agent_review.send_email') as send:
-            notify_failure(123)
-        self.assertEqual(github.call_count,2)
-        download.assert_not_called();collect.assert_not_called()
-        body=send.call_args.args[0]
-        self.assertIn('refresh: Browser tests',body)
-        self.assertIn('not published',body)
-        self.assertIn('No paid AI review',body)
-        self.assertIn(run['html_url'],body)
+    nightly={'head_branch':'main','head_repository':{'full_name':'owner/repo'},
+             'path':'.github/workflows/nightly-refresh.yml','conclusion':'failure','status':'completed',
+             'run_started_at':'2026-12-05T14:00:00Z','html_url':'https://example.test/nightly'}
 
-    def test_failure_notification_rejects_untrusted_or_successful_source_runs(self):
-        valid={'head_branch':'main','head_repository':{'full_name':'owner/repo'},'conclusion':'failure'}
-        for change in [{'head_branch':'contributor'},{'head_repository':{'full_name':'fork/repo'}},{'conclusion':'success'}]:
+    def test_recovery_decision_checks_published_freshness_and_source_attempt(self):
+        for change,checked,expected in [
+            ({},'2026-12-04T13:00:00Z',True),
+            ({'conclusion':'timed_out'},'2026-12-04T13:00:00Z',True),
+            ({},'2026-12-05T14:02:00Z',False),
+            ({'conclusion':'success'},'2026-12-04T13:00:00Z',False),
+            ({'status':'in_progress'},'2026-12-04T13:00:00Z',False)]:
+            with self.subTest(change=change,checked=checked),patch.dict('os.environ',{'GITHUB_REPOSITORY':'owner/repo'}),\
+                 patch('agent_review.github',return_value={**self.nightly,**change}),\
+                 patch('pathlib.Path.read_text',return_value=json.dumps({'checkedAt':checked})):
+                self.assertEqual(bool(unresolved_nightly(123)),expected)
+
+    def test_unresolved_failure_email_reports_both_attempts_and_test_diagnosis(self):
+        original={'jobs':[{'name':'refresh','steps':[{'name':'Browser tests','conclusion':'failure'}]}]}
+        retry={'jobs':[{'name':'recover / refresh','steps':[
+            {'name':'Candidate tests','conclusion':'failure'},
+            {'name':'Replay failed tests against published data','conclusion':'success'}]}]}
+        with tempfile.TemporaryDirectory() as temp:
+            directory=Path(temp)
+            (directory/'diagnosis').mkdir()
+            (directory/'diagnosis/test-diagnosis.txt').write_text('Example test failed only on the candidate.')
+            with patch.dict('os.environ',{'GITHUB_REPOSITORY':'owner/repo','GITHUB_RUN_ID':'456',
+                            'RECOVERY_RESULT':'failure','RUNNER_TEMP':temp}),\
+                 patch('agent_review.unresolved_nightly',return_value=self.nightly),\
+                 patch('agent_review.github',side_effect=[original,retry]),patch('agent_review.send_email') as send:
+                notify_failure(123)
+            body=send.call_args.args[0]
+            for expected in ['refresh: Browser tests','recover / refresh: Candidate tests','Example test failed only',
+                             self.nightly['html_url'],'https://github.com/owner/repo/actions/runs/456']:
+                self.assertIn(expected,body)
+            self.assertEqual(send.call_args.args[2],'refresh-failure-123')
+
+    def test_sender_rechecks_resolution_and_rejects_untrusted_source(self):
+        for change in [{'head_branch':'other'},{'head_repository':{'full_name':'fork/repo'}},
+                       {'path':'.github/workflows/checks.yml'}]:
             with self.subTest(change=change),patch.dict('os.environ',{'GITHUB_REPOSITORY':'owner/repo'}),\
-                 patch('agent_review.github',return_value={**valid,**change}),patch('agent_review.send_email') as send:
+                 patch('agent_review.github',return_value={**self.nightly,**change}),patch('agent_review.send_email') as send:
                 with self.assertRaises(ValueError):notify_failure(123)
                 send.assert_not_called()
+        with patch('agent_review.unresolved_nightly',return_value=None),patch('agent_review.send_email') as send:
+            notify_failure(123)
+            send.assert_not_called()
 
     def test_paid_review_evidence_omits_known_failure_logs(self):
         run={'head_branch':'main','head_repository':{'full_name':'owner/repo'},'html_url':'https://example.test/run','name':'Health'}

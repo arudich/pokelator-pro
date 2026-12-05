@@ -14,4 +14,4 @@
 # Reviewing Pokelator emails
 
 - When the owner mentions a new update or health email, start with Pokelator's outgoing records in `arudich/pokelator-pro` GitHub Actions. The owner has asked that their personal inbox stay out of this workflow.
-- Read `combined-health-report/combined-report.md` for a scheduled health report, or inspect the source nightly run's failed steps for a refresh notification. See [Reviewing outgoing reports](docs/HEALTH-REPORTS.md#reviewing-outgoing-reports) for workflow names, access, and delivery verification.
+- Read `combined-health-report/combined-report.md` for a scheduled health report, or inspect both the source nightly run and the automatic recovery run for a refresh notification. Check the recovery summary for the published-data replay. See [Reviewing outgoing reports](docs/HEALTH-REPORTS.md#reviewing-outgoing-reports) for workflow names, access, and delivery verification.

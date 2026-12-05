@@ -16,7 +16,9 @@ import tempfile
 import time
 import urllib.request
 from datetime import datetime,timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+from urllib.error import HTTPError
 
 from build_ability_effects import build as build_abilities
 from build_item_hints import build as build_items, build_descriptions
@@ -28,15 +30,37 @@ from validate_site_data import payload,validate
 ROOT=Path(__file__).resolve().parents[1]
 
 
+def throttle_delay(retry_after, fallback):
+    if retry_after:
+        try:
+            if retry_after.strip().isdigit():
+                return int(retry_after)
+            return max(0,parsedate_to_datetime(retry_after).timestamp()-time.time())
+        except (ValueError,TypeError,OverflowError):
+            pass
+    return fallback
+
+
 def fetch(url):
     last=None
+    remaining_wait=300
     for attempt in range(3):
         try:
             request=urllib.request.Request(url,headers={'User-Agent':'PokelatorPro nightly refresh (github.com/arudich/pokelator-pro)'})
             with urllib.request.urlopen(request,timeout=60) as response:return response.read()
         except Exception as error:
             last=error
-            if attempt<2:time.sleep(2**attempt)
+            if attempt==2:break
+            delay=2**attempt
+            if isinstance(error,HTTPError) and error.code in (429,503):
+                retry_after=error.headers.get('Retry-After') if error.headers else None
+                delay=throttle_delay(retry_after,(30,120)[attempt])
+                if delay>remaining_wait:
+                    print(f'{url} returned HTTP {error.code} with Retry-After beyond the remaining {remaining_wait:g}s retry budget.',flush=True)
+                    break
+                print(f'{url} returned HTTP {error.code}. Retrying in {delay:g}s.',flush=True)
+            time.sleep(delay)
+            remaining_wait-=delay
     raise RuntimeError(f'Could not download {url}: {last}')
 
 

@@ -8,13 +8,14 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import call,patch
+from urllib.error import HTTPError
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 from build_site import build
 from refresh_meta_usage import discover_formats,snapshot
-from refresh_site_data import package
+from refresh_site_data import fetch,package
 from validate_site_data import validate
 import test_app as app_tests
 
@@ -66,6 +67,27 @@ class HostingTests(unittest.TestCase):
         metadata['dist']['integrity']='sha512-invalid'
         with tempfile.TemporaryDirectory() as directory,patch('refresh_site_data.fetch',side_effect=[json.dumps(metadata).encode(),blob]):
             with self.assertRaisesRegex(ValueError,'integrity'):package('test',Path(directory)/'package')
+
+    def test_throttled_download_respects_retry_after_and_recovers(self):
+        url='https://registry.npmjs.org/@smogon/calc/latest'
+        for header,delay in [('45',45),('Thu, 01 Jan 1970 00:00:45 GMT',45),(None,30),('invalid',30)]:
+            with self.subTest(header=header):
+                headers={} if header is None else {'Retry-After':header}
+                errors=[HTTPError(url,429,'Too Many Requests',headers,None),
+                        HTTPError(url,503,'Unavailable',{},None)]
+                with patch('refresh_site_data.urllib.request.urlopen',side_effect=[*errors,io.BytesIO(b'fresh')]), \
+                     patch('refresh_site_data.time.time',return_value=0),patch('refresh_site_data.time.sleep') as sleep:
+                    self.assertEqual(fetch(url),b'fresh')
+                    self.assertEqual(sleep.call_args_list,[call(delay),call(120)])
+
+    def test_throttled_download_stops_when_cooldown_exceeds_remaining_budget(self):
+        url='https://registry.npmjs.org/@smogon/calc/latest'
+        error=HTTPError(url,429,'Too Many Requests',{'Retry-After':'200'},None)
+        with patch('refresh_site_data.urllib.request.urlopen',side_effect=[error,error]) as request, \
+             patch('refresh_site_data.time.sleep') as sleep:
+            with self.assertRaisesRegex(RuntimeError,'HTTP Error 429'):fetch(url)
+            self.assertEqual(request.call_count,2)
+            sleep.assert_called_once_with(200)
 
     def test_current_snapshot_integrity(self):validate()
 

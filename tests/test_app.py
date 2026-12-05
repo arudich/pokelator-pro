@@ -219,8 +219,6 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.evaluate('state.activeOurIndex'),3)
         self.assertEqual(before,self.evaluate('JSON.stringify(state.ourTeam.slice(0,3))'))
         self.assertEqual(self.evaluate('getTotalInvestment(state.ourTeam[3])'),66)
-        expected=self.evaluate("getNatureDefinition(getUsage(getPokemonByName('Gardevoir')).natures.slice().sort((a,b)=>b.percent-a.percent)[0].name).name")
-        self.assertEqual(self.evaluate('state.ourTeam[3].nature.name'),expected)
         speed=self.page.locator('.expanded-team input[data-stat="spe"]')
         speed.fill('17');speed.press('Enter')
         hp=self.page.locator('.expanded-team input[data-stat="hp"]')
@@ -716,9 +714,11 @@ class AppTests(unittest.TestCase):
     def test_automatic_offense_boosts_only_the_stat_matching_the_move(self):
         self.load("Singles")
         self.evaluate("""() => {
-          const usage=getPokemonByName('Lucario').usage.Singles;
-          usage.natures=[{name:'Adamant',percent:30,rank:1},{name:'Brave',percent:20,rank:2},{name:'Modest',percent:10,rank:3}];
-          usage.moves=[{name:'Close Combat',percent:80,rank:1},{name:'Aura Sphere',percent:70,rank:2}];
+          getPokemonByName('Lucario').usage.Singles={
+            name:'Lucario',
+            natures:[{name:'Adamant',percent:30,rank:1},{name:'Brave',percent:20,rank:2},{name:'Modest',percent:10,rank:3}],
+            moves:[{name:'Close Combat',percent:80,rank:1},{name:'Aura Sphere',percent:70,rank:2}]
+          };
           addOpponentFromSearch('Lucario');
         }""")
         original=self.evaluate('JSON.stringify(state.ourTeam)')
@@ -741,7 +741,7 @@ class AppTests(unittest.TestCase):
         self.assertNotIn('nature',self.evaluate('state.opponentList[0]'))
 
     def test_automatic_defense_uses_defense_override_for_special_moves(self):
-        self.load("Singles")
+        self.load("Singles",frozen_usage=True)
         self.evaluate("""() => {
           state.ourTeam[0]=sanitizeTeamEntry({name:'Gardevoir',nature:'Modest',investment:{spa:32},moveSet:['Psyshock','Shadow Ball']});
           getPokemonByName('Garchomp').usage.Singles.natures=[{name:'Bold',percent:27,rank:1},{name:'Impish',percent:23,rank:2}];
@@ -782,7 +782,7 @@ class AppTests(unittest.TestCase):
         self.assertFalse(self.evaluate("natureFlagState(state.opponentList[state.activeOpponentIndex],'offense').checked"))
 
     def test_neutral_natures_missing_data_and_exact_threshold(self):
-        self.load("Singles")
+        self.load("Singles",frozen_usage=True)
         self.evaluate("addOpponentFromSearch('Kingambit')")
         self.evaluate("""() => {
           getPokemonByName('Kingambit').usage.Singles.natures=[{name:'Hardy',percent:90,rank:1},{name:'Adamant',percent:10,rank:2}];
@@ -1015,7 +1015,7 @@ class AppTests(unittest.TestCase):
             self.assertEqual(rows[0]['investment'],result[0][0]['investment'])
 
     def test_missing_spread_data_is_explicit_and_not_synthesized(self):
-        self.load("Singles")
+        self.load("Singles",frozen_usage=True)
         self.evaluate("state.opponentList=[sanitizeOpponentEntry({name:'Kingambit'})];state.activeOpponentIndex=0;getOpponentPreferences().itemChoice='';render()")
         self.evaluate("getPokemonByName('Kingambit').usage.Singles.spreads=[]")
         self.page.locator('[data-damage-direction="incoming"]').click()

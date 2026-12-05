@@ -129,33 +129,46 @@ class SiteHealthTests(unittest.TestCase):
 
 
 class UsageBrowserTests(unittest.TestCase):
+    def load_analytics(self,page,do_not_track=False):
+        page.route('https://pokelator.win/',lambda route:route.fulfill(body='<html></html>',content_type='text/html'))
+        page.goto('https://pokelator.win/')
+        page.evaluate("""doNotTrack => {
+          Object.defineProperty(navigator,'webdriver',{get:()=>false});
+          Object.defineProperty(navigator,'doNotTrack',{get:()=>doNotTrack ? '1' : null});
+          window.usageRequests=[];
+          window.fetch=async (url,options={})=>{
+            usageRequests.push({url,method:options.method || 'GET',body:options.body || null});
+            return {ok:true,json:async()=>({enabled:true})};
+          };
+        }""",do_not_track)
+        page.add_script_tag(path=str(Path(__file__).resolve().parents[1]/'analytics.js'))
+
     def test_usage_batches_deduplicates_and_does_not_upload_matchup_contents(self):
         from playwright.sync_api import sync_playwright
-        source=(Path(__file__).resolve().parents[1]/'analytics.js').read_text()
         with sync_playwright() as p:
             browser=p.chromium.launch();page=browser.new_page()
-            page.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>false})")
-            page.route('https://pokelator.win/',lambda route:route.fulfill(body='<html></html>',content_type='text/html'))
-            requests=[]
-            def endpoint(route):
-                if route.request.method=='POST':requests.append(json.loads(route.request.post_data))
-                route.fulfill(json={'enabled':True})
-            page.route('**/api/usage',endpoint)
-            page.goto('https://pokelator.win/');page.add_script_tag(content=source)
-            page.wait_for_timeout(50)
-            page.evaluate("SiteUsage.count('matchup','secret team contents');SiteUsage.count('matchup','secret team contents');SiteUsage.count('team_created');SiteUsage.flush()")
-            page.wait_for_timeout(50)
-            self.assertEqual(requests,[{'counts':{'visit':1,'matchup':1,'team_created':1}}])
+            self.load_analytics(page)
+            requests=page.evaluate("""async () => {
+              SiteUsage.count('matchup','secret team contents');
+              SiteUsage.count('matchup','secret team contents');
+              SiteUsage.count('team_created');
+              await SiteUsage.flush();
+              return usageRequests;
+            }""")
+            self.assertEqual([(req['url'],req['method']) for req in requests],
+                             [('/api/usage','GET'),('/api/usage','POST')])
+            self.assertEqual(json.loads(requests[1]['body']),{'counts':{'visit':1,'matchup':1,'team_created':1}})
             browser.close()
 
     def test_do_not_track_prevents_any_counter_request(self):
         from playwright.sync_api import sync_playwright
-        source=(Path(__file__).resolve().parents[1]/'analytics.js').read_text()
         with sync_playwright() as p:
             browser=p.chromium.launch();page=browser.new_page()
-            page.add_init_script("Object.defineProperty(navigator,'webdriver',{get:()=>false});Object.defineProperty(navigator,'doNotTrack',{get:()=> '1'})")
-            page.route('https://pokelator.win/',lambda route:route.fulfill(body='<html></html>',content_type='text/html'))
-            requests=[];page.route('**/api/usage',lambda route:requests.append(route.request.url))
-            page.goto('https://pokelator.win/');page.add_script_tag(content=source)
-            page.evaluate("SiteUsage.count('team_created');SiteUsage.flush()")
-            page.wait_for_timeout(50);self.assertEqual(requests,[]);browser.close()
+            self.load_analytics(page,do_not_track=True)
+            requests=page.evaluate("""async () => {
+              SiteUsage.count('team_created');
+              await SiteUsage.flush();
+              return usageRequests;
+            }""")
+            self.assertEqual(requests,[])
+            browser.close()

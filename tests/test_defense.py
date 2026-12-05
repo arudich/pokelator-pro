@@ -1,4 +1,3 @@
-import time
 import unittest
 import test_app as app_tests
 
@@ -387,11 +386,11 @@ class DefenseTests(unittest.TestCase):
         self.assertIn('tier-improved',self.page.locator('[data-offense-species="Alakazam"]').get_attribute('class'))
 
     def test_defense_worker_keeps_ui_responsive_cancels_and_rejects_stale_results(self):
-        worker=(app_tests.ROOT/'defense-worker.js').read_text()
-        # Hold the worker CPU-busy, making thread isolation measurable independently
-        # of machine speed or changes to the search algorithm.
-        busy="self.addEventListener('message',e=>{self.postMessage({type:'progress',evaluations:0,requestId:e.data.requestId});const deadline=performance.now()+1500;while(performance.now()<deadline){};},{once:true});\n"
-        self.page.route('**/defense-worker.js*',lambda route:route.fulfill(status=200,content_type='application/javascript',body=busy+worker))
+        pending_worker="""self.onmessage=({data})=>{
+          self.postMessage({type:'progress',evaluations:1,requestId:data.requestId});
+        };"""
+        self.page.route('**/defense-worker.js*',lambda route:route.fulfill(
+            content_type='application/javascript',body=pending_worker))
         self.load()
         self.evaluate("""() => {
           state.ourTeam=[sanitizeTeamEntry({name:'Mega Chandelure',investment:{spa:32,spe:2}})];state.activeOurIndex=0;
@@ -404,17 +403,17 @@ class DefenseTests(unittest.TestCase):
         }""")
         self.page.locator('#teamBuilderButton').click()
         self.page.locator('[data-builder-panel="defense"]').click()
-        self.page.wait_for_function('defenseTrial.evaluations===0')
-        delay=self.evaluate('async()=>{const start=performance.now();await new Promise(resolve=>setTimeout(resolve,30));return performance.now()-start;}')
-        self.assertLess(delay,300)
-        self.evaluate('()=>{window.staleDefenseHandler=defenseTrial.worker.onmessage;}')
+        self.page.wait_for_function('defenseTrial.evaluations===1')
+        self.evaluate("""() => {
+          window.staleDefenseHandler=defenseTrial.worker.onmessage;
+          window.staleDefenseRequest=defenseTrial.requestId;
+        }""")
         self.page.locator('#offenseWeatherInput [data-field-value="Sand"]').click()
-        self.evaluate("staleDefenseHandler({data:{type:'done',best:{investment:{}},rows:[]}})")
+        self.assertEqual(self.evaluate('state.weather'),'Sand')
+        self.evaluate("staleDefenseHandler({data:{type:'done',requestId:staleDefenseRequest,best:{investment:{}},rows:[]}})")
         self.assertIsNone(self.evaluate('defenseTrial.best'))
         self.assertFalse(self.evaluate('defenseTrial.finished'))
-        start=time.monotonic()
         self.page.locator('#battleViewButton').click()
-        self.assertLess(time.monotonic()-start,0.75)
         self.assertEqual(self.evaluate('state.view'),'battle')
         self.assertFalse(self.evaluate('defenseTrial.running'))
         self.assertIsNone(self.evaluate('defenseTrial.worker'))

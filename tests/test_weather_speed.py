@@ -15,7 +15,7 @@ class WeatherSpeedTests(unittest.TestCase):
         stale_styles=[]
         self.page.route('**/styles.css?v=20261119-cyan-background-default',
                         lambda route:(stale_styles.append(route.request.url),route.fulfill(body='')))
-        self.load()
+        self.load(frozen_usage=True)
         self.evaluate("""() => {
           const usage=getPokemonByName('Sylveon').usage.Doubles;
           usage.spreads=[{percent:75,investment:{spe:32}},{percent:25,investment:{spe:0}}];
@@ -63,8 +63,9 @@ class WeatherSpeedTests(unittest.TestCase):
             for name in ['Basculegion Male','Kingambit']:
                 self.page.locator('.opponent-row .pokemon-name').filter(has_text=re.compile('^'+re.escape(name)+'$')).click()
                 self.assertEqual(self.page.locator('#opponentActiveSummary .summary-name').inner_text(),name)
-                expected=self.evaluate("getUsage(getPokemonByName(state.opponentList[state.activeOpponentIndex].name)).name")
-                self.assertIn('usage for '+expected,self.page.locator('#usageReference').inner_text())
+                usage_name=self.evaluate("getUsage(getPokemonByName(state.opponentList[state.activeOpponentIndex].name))?.name")
+                expected=f'usage for {usage_name}' if usage_name else 'usage unavailable'
+                self.assertIn(expected,self.page.locator('#usageReference').inner_text())
                 self.assertEqual(self.page.locator('#speedSummary .speed-tier').all_text_contents(),
                     ['Always Slower','Faster only with speed-boosted nature','Faster with 3 points invested']
                     if name=='Basculegion Male' else ['Always Slower','Always Slower','Faster with 31 points invested'])
@@ -72,7 +73,7 @@ class WeatherSpeedTests(unittest.TestCase):
         self.assertEqual(requested,[])
 
     def test_nature_only_outspeed_estimate_uses_spreads_and_natures_in_both_views(self):
-        self.load()
+        self.load(frozen_usage=True)
         result=self.evaluate("""() => {
           const species=getPokemonByName('Kingambit');
           const usage=species.usage.Doubles;

@@ -1,11 +1,20 @@
-/* Test-only meta earthquake: mechanics/legality stay intact; popularity and builds change. */
+/* Test-only changes to usage rankings, builds, and coverage. */
 (data, kind, shifted, fixtures) => {
   if (kind === 'roster') {
     if (shifted) for (const format of ['Singles', 'Doubles']) {
       const maximum = Math.max(...data.pokemon.map(p => p.usage?.[format]?.rank || 0));
-      for (const species of data.pokemon) {
+      for (const [index, species] of data.pokemon.entries()) {
         const usage = species.usage?.[format];
         if (!usage) continue;
+        if (index % 7 === (format === 'Singles' ? 0 : 3)) {
+          delete species.usage[format];
+          species.expectedUsageFormats = species.expectedUsageFormats?.filter(value => value !== format);
+          continue;
+        }
+        if (index % 9 === 2) {
+          usage.items = [];
+          usage.itemsReported = false;
+        }
         usage.rank = maximum + 1 - usage.rank;
         for (const category of ['moves', 'items', 'abilities', 'natures', 'spreads']) {
           const rows = usage[category] || [], percentages = rows.map(row => row.percent).reverse();

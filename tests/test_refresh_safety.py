@@ -83,9 +83,20 @@ class RefreshSafetyTests(unittest.TestCase):
               'image_path':'pokemon_champions_assets/pokemon/Furfrou.png','types':['Normal'],'abilities':'Fur Coat'}
         record={'showdownName':'Furfrou','summary':{'forms':[form]},'learnableMoveNames':['Tackle'],
                 'battleDataCsvs':[{'season':'Current','format':'Singles','path':'Singles/Furfrou.csv'}]}
+        source={'pokemon':[record],'generatedAt':'fixture'}
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);shutil.copytree(ROOT/'data',root/'data');shutil.copytree(ROOT/'vendor',root/'vendor')
             path=root/'csv/Singles/Furfrou.csv';path.parent.mkdir(parents=True)
+            shutil.copyfile(fixture,path)
+            roster=payload(ROOT/'data/champions-roster.js')
+            species=next(p for p in roster['pokemon'] if p['id']=='Furfrou')
+            built=build(source,path.parent.parent)['pokemon'][0]
+            species['usage']['Singles']=built['usage']['Singles']
+            baseline=root/'previous'
+            (baseline/'data').mkdir(parents=True)
+            shutil.copyfile(root/'data/meta-usage.js',baseline/'data/meta-usage.js')
+            roster_file='data/champions-roster.js'
+            (baseline/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
             for source_category,category in [('stat_points','spreads'),('move','moves'),('held_item','items'),('ability','abilities'),('stat_alignment','natures')]:
                 with self.subTest(category=category):
                     rows=[dict(row) for row in original]
@@ -93,13 +104,13 @@ class RefreshSafetyTests(unittest.TestCase):
                         if row['category']==source_category:row['percentage']=''
                     with path.open('w') as file:
                         writer=csv.DictWriter(file,fieldnames=rows[0].keys());writer.writeheader();writer.writerows(rows)
-                    built=build({'pokemon':[record],'generatedAt':'fixture'},path.parent.parent)['pokemon'][0]
-                    roster=payload(ROOT/'data/champions-roster.js')
-                    species=next(p for p in roster['pokemon'] if p['id']=='Furfrou')
-                    species['usage']['Singles']=built['usage']['Singles']
-                    self.assertEqual([row['rank'] for row in built['usage']['Singles'][category]],list(range(1,len(built['usage']['Singles'][category])+1)))
-                    (root/'data/champions-roster.js').write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
-                    with self.assertRaisesRegex(ValueError,'Furfrou Singles: no usable '+category+' percentages'):validate(root)
+                    built=build(source,path.parent.parent)['pokemon'][0]
+                    usage=built['usage']['Singles']
+                    species['usage']['Singles']=usage
+                    self.assertEqual([row['rank'] for row in usage[category]],list(range(1,len(usage[category])+1)))
+                    (root/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
+                    with self.assertRaisesRegex(ValueError,'Furfrou Singles: no usable '+category+' percentages'):
+                        validate(root,baseline_root=baseline)
 
     def test_monthly_usage_rejects_interior_gaps_duplicates_and_malformed_rows(self):
         table=TABLE.decode()

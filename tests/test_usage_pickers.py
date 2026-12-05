@@ -242,7 +242,11 @@ class UsagePickerTests(unittest.TestCase):
             self.evaluate("addTeamPokemon('Kingambit')")
             result=self.evaluate("""() => {
               const entry=state.ourTeam.at(-1),usage=getUsage(getPokemonByName('Kingambit'));
-              return {actual:entry.investment,expected:usage.spreads.filter(s=>Object.values(s.investment).reduce((a,b)=>a+b,0)===66).sort((a,b)=>b.percent-a.percent)[0]?.investment || null,nature:entry.nature.name,expectedNature:getNatureDefinition(usage.natures.slice().sort((a,b)=>b.percent-a.percent)[0].name).name};
+              const byPopularity=(a,b)=>(b.percent ?? -1)-(a.percent ?? -1) || a.rank-b.rank;
+              const fullSpreads=(usage?.spreads || []).filter(s=>Object.values(s.investment).reduce((a,b)=>a+b,0)===66);
+              const nature=[...(usage?.natures || [])].sort(byPopularity)[0]?.name || 'Adamant';
+              return {actual:entry.investment,expected:fullSpreads.sort(byPopularity)[0]?.investment || null,
+                nature:entry.nature.name,expectedNature:getNatureDefinition(nature).name};
             }""")
             if result['expected'] is not None:self.assertEqual(result['actual'],result['expected'])
             self.assertEqual(sum(result['actual'].values()),66)

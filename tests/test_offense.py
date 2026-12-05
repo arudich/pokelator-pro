@@ -462,7 +462,7 @@ class OffenseTests(unittest.TestCase):
         self.assertEqual(result['groups'],['probable-ohko','probable-2hko','probable-2hko','probable-3hko','probable-3hko','rest','rest'])
 
     def test_analysis_uses_full_spread_exact_build_and_resolved_survival_ability(self):
-        self.load()
+        self.load(frozen_usage=True)
         result=self.evaluate("""() => {
           const attacker=sanitizeTeamEntry({name:'Sneasler',nature:'Jolly',investment:{atk:32},moveSet:['Close Combat']});
           const target=getPokemonByName('Kingambit');

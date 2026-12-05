@@ -223,7 +223,7 @@ class BuilderTests(unittest.TestCase):
         self.assertEqual(self.page.locator('#builderSpeedTie [data-tier-species="Sneasler"]').count(),1)
 
     def test_builder_usage_cutoff_uses_selected_format(self):
-        self.load()
+        self.load(frozen_usage=True)
         self.evaluate("getPokemonByName('Rillaboom').usage.Doubles.rank=1;getPokemonByName('Rillaboom').usage.Singles.rank=11")
         self.page.locator('#teamBuilderButton').click()
         field=self.page.locator('#builderTopN');field.fill('10');field.press('Enter')

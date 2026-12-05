@@ -36,7 +36,9 @@ class NatureComparisonTests(unittest.TestCase):
         self.evaluate("""() => {
           const species=getPokemonByName('Lucario');
           species.learnset=['Close Combat','Aura Sphere','Body Press'];
-          getUsage(species).moves=species.learnset.map((name,index)=>({name,rank:index+1,percent:90-index*5}));
+          species.usage.Doubles={name:species.name,
+            moves:species.learnset.map((name,index)=>({name,rank:index+1,percent:90-index*5})),
+            spreads:[{rank:1,percent:100,investment:{hp:2,atk:32,def:32,spa:0,spd:0,spe:0}}]};
           state.opponentList=[sanitizeOpponentEntry({name:'Lucario'})];state.activeOpponentIndex=0;
           state.damageDirection='incoming';getOpponentPreferences().offenseNatureChoice=false;render();
         }""")
@@ -44,6 +46,7 @@ class NatureComparisonTests(unittest.TestCase):
             row=self.page.locator('[data-move="'+move+'"]')
             self.assertEqual(row.locator('.offense-ceiling [data-nature="boosted"] .nature-stat-name').inner_text(),label)
             comparison=self.evaluate("move=>incomingNatureComparisons(state.opponentList[0],state.ourTeam[0]).find(row=>row.name===move)",move)
+            self.assertEqual(len(comparison['scenarios']),1)
             for scenario in comparison['scenarios']:
                 self.assertGreaterEqual(scenario['boostedRange']['maxDamage'],scenario['range']['maxDamage'])
             self.assertGreater(comparison['boostedCeiling']['maxDamage'],comparison['ceiling']['maxDamage'])
@@ -54,7 +57,7 @@ class NatureComparisonTests(unittest.TestCase):
         self.load('Singles')
         result=self.evaluate("""() => {
           const species=getPokemonByName('Lucario');species.learnset=['Close Combat'];
-          const usage=getUsage(species);usage.moves=[{name:'Close Combat',percent:100,rank:1}];
+          const usage=species.usage.Singles={name:species.name,moves:[{name:'Close Combat',percent:100,rank:1}]};
           usage.spreads=[
             {rank:1,percent:40,investment:{hp:32,atk:32,def:0,spa:0,spd:2,spe:0}},
             {rank:2,percent:30,investment:{hp:2,atk:32,def:0,spa:0,spd:0,spe:32}},
@@ -106,7 +109,8 @@ class NatureComparisonTests(unittest.TestCase):
         self.load('Singles')
         self.evaluate("""() => {
           const species=getPokemonByName('Lucario');
-          getUsage(species).natures=[{name:'Bold',percent:27},{name:'Impish',percent:23},{name:'Calm',percent:15},{name:'Careful',percent:5},{name:'Hardy',percent:30}];
+          species.usage.Singles={name:species.name,
+            natures:[{name:'Bold',percent:27},{name:'Impish',percent:23},{name:'Calm',percent:15},{name:'Careful',percent:5},{name:'Hardy',percent:30}]};
           state.ourTeam=[sanitizeTeamEntry({name:'Gardevoir',moveSet:['Psyshock','Shadow Ball']})];
           state.opponentList=[sanitizeOpponentEntry({name:'Lucario'})];state.activeOurIndex=state.activeOpponentIndex=0;render();
         }""")
@@ -119,8 +123,10 @@ class NatureComparisonTests(unittest.TestCase):
             self.assertEqual(self.page.locator('[data-move="'+move+'"] .move-row-top .nature-frequency').count(),0)
         self.evaluate("""() => {
           const species=getPokemonByName('Lucario');species.learnset=['Close Combat','Aura Sphere'];
-          getUsage(species).moves=species.learnset.map((name,index)=>({name,percent:90-index,rank:index+1}));
-          getUsage(species).natures=[{name:'Adamant',percent:30},{name:'Brave',percent:15},{name:'Modest',percent:25},{name:'Quiet',percent:10},{name:'Hardy',percent:20}];
+          const usage=getUsage(species);
+          usage.moves=species.learnset.map((name,index)=>({name,percent:90-index,rank:index+1}));
+          usage.natures=[{name:'Adamant',percent:30},{name:'Brave',percent:15},{name:'Modest',percent:25},{name:'Quiet',percent:10},{name:'Hardy',percent:20}];
+          usage.spreads=[{rank:1,percent:100,investment:{hp:2,atk:32,def:0,spa:32,spd:0,spe:0}}];
           state.damageDirection='incoming';renderDamageRanges();
         }""")
         for move,stat,percent in [('Close Combat','atk','45%'),('Aura Sphere','spa','35%')]:

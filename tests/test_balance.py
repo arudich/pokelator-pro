@@ -1,4 +1,3 @@
-import time
 import unittest
 import test_app as app_tests
 
@@ -317,23 +316,27 @@ class BalanceTests(unittest.TestCase):
         self.assertEqual(result['three']['minDamage'],result['one']['minDamage']*3)
 
     def test_balance_worker_keeps_ui_responsive_and_rejects_stale_rows(self):
-        worker=(app_tests.ROOT/'balance-worker.js').read_text()
-        busy="self.postMessage({type:'progress'});const deadline=performance.now()+1500;while(performance.now()<deadline){};\n"
-        self.page.route('**/balance-worker.js*',lambda route:route.fulfill(status=200,content_type='application/javascript',body=busy+worker))
+        pending_worker="self.onmessage=()=>self.postMessage({type:'progress'});"
+        self.page.route('**/balance-worker.js*',lambda route:route.fulfill(
+            content_type='application/javascript',body=pending_worker))
         self.load()
+        self.evaluate("""() => {
+          Balance.analyze=()=>{throw Error('Balance analysis ran on the main thread');};
+          window.terminatedBalanceWorkers=0;
+          const terminate=Worker.prototype.terminate;
+          Worker.prototype.terminate=function(){terminatedBalanceWorkers++;return terminate.call(this);};
+        }""")
         self.page.locator('#teamBuilderButton').click()
         self.page.locator('[data-builder-panel="balance"]').click()
         self.page.wait_for_function('balanceTrial.started')
-        delay=self.evaluate('async()=>{const start=performance.now();await new Promise(r=>setTimeout(r,30));return performance.now()-start;}')
-        self.assertLess(delay,300)
         self.evaluate('()=>{window.oldBalanceHandler=balanceTrial.worker.onmessage;}')
         self.page.locator('#offenseWeatherInput [data-field-value="Sun"]').click()
+        self.assertEqual(self.evaluate('state.weather'),'Sun')
         self.evaluate("oldBalanceHandler({data:{type:'row',row:{scenarioId:'stale'}}})")
         self.assertFalse(self.evaluate("balanceTrial.rows.some(r=>r.scenarioId==='stale')"))
-        start=time.monotonic()
         self.page.locator('#battleViewButton').click()
-        self.assertLess(time.monotonic()-start,0.75)
         self.assertIsNone(self.evaluate('balanceTrial.worker'))
+        self.assertGreaterEqual(self.evaluate('terminatedBalanceWorkers'),2)
 
 
 

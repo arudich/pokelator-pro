@@ -778,7 +778,8 @@ class AppTests(unittest.TestCase):
         self.assertTrue(self.evaluate("natureFlagState(state.opponentList[state.activeOpponentIndex],'offense').checked"))
         self.assertEqual(self.evaluate('getOpponentPreferences().offenseNatureChoice'),'auto')
         self.assertEqual(self.page.locator('#natureUsageDefaultsButton').count(),0)
-        self.evaluate("addOpponentFromSearch('Lucario')")
+        self.evaluate("addOpponentFromSearch('Garchomp')")
+        self.assertEqual(self.evaluate('getOpponentPreferences().offenseNatureChoice'),'auto')
         self.assertFalse(self.evaluate("natureFlagState(state.opponentList[state.activeOpponentIndex],'offense').checked"))
 
     def test_neutral_natures_missing_data_and_exact_threshold(self):

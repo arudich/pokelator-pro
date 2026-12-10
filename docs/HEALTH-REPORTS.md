@@ -42,6 +42,8 @@ gh run view "$RUN_ID" --repo arudich/pokelator-pro --log
 
 Before changing code, reproduce reported issues and check [recorded maintenance findings](../config/maintenance-findings.json) for prior dispositions and reopening criteria.
 
+If the project's email step was skipped, also inspect **Site checks** on each published commit. GitHub Actions can issue its own failure notifications. A failed push check and a successful nightly can refer to the same published snapshot.
+
 For a historical review, count scheduled runs by their first attempt. Associate each notification with its `SOURCE_RUN` and inspect the failed attempt even if a later retry succeeded. Verify email acceptance in the sending step itself. The test suite and historical agent evidence can also print the provider-acceptance message.
 
 ## Nightly alert review through December 5, 2026
@@ -67,7 +69,7 @@ Initial setup also required correcting the Python cache path, pinning a runner s
 
 Mechanics that required engineering included First Impression after the opening action, damaging moves that boost the user, and Fire Boost persisting through Mega Evolution. December’s move odds and learnset additions could flow from supported sources. Newly legal forms required both roster and calculator support before becoming usable. The December 2 automated smoke checks passed while the accompanying assessment identified these gaps. [November 21 review](https://github.com/arudich/pokelator-pro/actions/runs/44916086924) · [November 23 review](https://github.com/arudich/pokelator-pro/actions/runs/45240356102) · [December 2 report](https://github.com/arudich/pokelator-pro/actions/runs/46883042419)
 
-The nightly tests the new candidate in current-data mode. Push CI tests current and shifted data on committed snapshots. On December 3 the nightly published successfully, then the shifted-data push check failed on an assumption about Sylveon’s automatic nature selection. A green check on yesterday’s snapshot leaves this combination uncovered before publication. [Published refresh](https://github.com/arudich/pokelator-pro/actions/runs/47112724315) · [Push check](https://github.com/arudich/pokelator-pro/actions/runs/47114613422)
+At the time of the December 5 audit the nightly tested the new candidate in current-data mode. Push CI tested current and shifted data on committed snapshots. On December 3 the nightly published successfully, then the shifted-data push check failed on an assumption about Sylveon’s automatic nature selection. A green check on yesterday’s snapshot leaves this combination uncovered before publication. [Published refresh](https://github.com/arudich/pokelator-pro/actions/runs/47112724315) · [Push check](https://github.com/arudich/pokelator-pro/actions/runs/47114613422)
 
 The December 5 repair gives the refresh script’s HTTP 429 and 503 responses a bounded cooldown. It honors numeric and HTTP-date `Retry-After` values within a five-minute cumulative wait per URL and otherwise uses 30- and 120-second waits when the header is absent or malformed. A longer requested cooldown stops the attempt. The browser suite also exercises partial usage coverage in shifted mode and uses controlled inputs for named matchup regressions.
 
@@ -75,7 +77,7 @@ The December 5 repair gives the refresh script’s HTTP 429 and 503 responses a 
 
 1. Implemented after this audit. A failed or timed-out nightly now gets one delayed recovery through the normal publication gate. The notifier checks the source run and the latest verified snapshot before recovery and again before sending an email.
 2. Recovery now replays failing Python tests on the published baseline with the same code and runner. A failure on both inputs points to a release or test issue. A candidate-only failure merits investigation of the changed input. Linking a matching push-CI failure to the incident is a further improvement.
-3. Run the shifted suite on the exact candidate before publishing and replay a previously observed season transition when changing the updater. Include a verified short list, an omitted format, several forms without reported items, and ordinary rank and spread changes. Pair these with corrupted examples such as a wrong-species body, a missing declared row and lost weights. A correct gate accepts the verified examples and rejects the corrupted ones.
+3. As of December 10 the nightly tests each candidate in both current and shifted modes before publication. Recovery replays failures on the published baseline in the failing mode. When changing the updater, also replay a previously observed season transition. Include a verified short list, an omitted format, several forms without reported items, and ordinary rank and spread changes. Pair these with corrupted examples such as a wrong-species body, a missing declared row and lost weights. A correct gate accepts the verified examples and rejects the corrupted ones.
 
 ## One-time setup: email
 

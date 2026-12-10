@@ -15,12 +15,13 @@ class RefreshReplayTests(unittest.TestCase):
             root = Path(temp)
             (root / 'tests').mkdir()
             (root / 'tests/test_example.py').write_text("""
+import os
 from pathlib import Path
 import unittest
 
 class Example(unittest.TestCase):
     def test_persistent(self):
-        self.fail('also broken on published data')
+        self.assertNotEqual(os.environ.get('POKELATOR_TEST_META'), 'shifted')
 
     def test_changed(self):
         with self.subTest(format='Singles'):
@@ -38,9 +39,12 @@ class Example(unittest.TestCase):
             for mode, snapshot in [('candidate', 'new'), ('published', 'published')]:
                 (root / 'snapshot').write_text(snapshot)
                 result = subprocess.run([sys.executable, str(SCRIPT), mode], cwd=root,
-                                        env=env, capture_output=True, text=True)
+                                        env={**env, 'POKELATOR_TEST_META': 'shifted' if mode == 'candidate' else 'current'},
+                                        capture_output=True, text=True)
                 self.assertEqual(result.returncode, 1, result.stderr)
-            self.assertEqual(len(json.loads((root / 'candidate-failures.json').read_text())), 3)
+            record = json.loads((root / 'candidate-failures.json').read_text())
+            self.assertEqual(record['meta'], 'shifted')
+            self.assertEqual(len(record['tests']), 3)
             summary = (root / 'summary').read_text()
             self.assertIn('test_changed` — failure observed only on the candidate', summary)
             self.assertIn('test_persistent` — also failed on published data', summary)

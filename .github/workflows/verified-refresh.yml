@@ -18,7 +18,7 @@ jobs:
   refresh:
     if: github.repository == 'arudich/pokelator-pro' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ inputs.recovery && 50 || 30 }}
+    timeout-minutes: ${{ inputs.recovery && 70 || 50 }}
     outputs:
       base: ${{ steps.base.outputs.sha }}
     steps:
@@ -41,8 +41,13 @@ jobs:
       - run: python scripts/refresh_site_data.py
       - run: node --test tests/test_usage_endpoint.mjs tests/test_move_effect_projection.mjs
       - id: suite
-        name: Run regression tests on the fresh candidate
-        run: python scripts/check_refresh_tests.py candidate
+        name: Test the fresh candidate with current and shifted usage
+        shell: bash
+        run: |
+          for meta in current shifted; do
+            echo "Testing candidate with $meta usage"
+            POKELATOR_TEST_META="$meta" python scripts/check_refresh_tests.py candidate
+          done
       - name: Check out the published data for diagnosis
         if: failure() && inputs.recovery && steps.suite.outcome == 'failure'
         uses: actions/checkout@v7.0.1

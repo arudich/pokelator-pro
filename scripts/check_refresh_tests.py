@@ -30,10 +30,18 @@ class ReplayResult(unittest.TextTestResult):
 
 
 def run(mode, directory):
-    suite = unittest.defaultTestLoader.discover('tests')
     record = directory / 'candidate-failures.json'
+    if mode == 'candidate':
+        # Retain the failing mode even if discovery or the runner is interrupted.
+        meta = os.environ.get('POKELATOR_TEST_META', 'current')
+        record.write_text(json.dumps({'meta': meta, 'tests': []}))
+    else:
+        failure = json.loads(record.read_text())
+        meta = failure['meta']
+        os.environ['POKELATOR_TEST_META'] = meta
+        candidate = set(failure['tests'])
+    suite = unittest.defaultTestLoader.discover('tests')
     if mode == 'published':
-        candidate = set(json.loads(record.read_text()))
         selected = [test for test in cases(suite) if test.id() in candidate]
         if len(selected) == len(candidate) and selected:
             suite = unittest.TestSuite(selected)
@@ -43,9 +51,11 @@ def run(mode, directory):
     failed = case_ids(result.failures + result.errors)
     failed.update(test.id() for test in result.unexpectedSuccesses)
     if mode == 'candidate':
-        record.write_text(json.dumps(sorted(failed)))
+        record.write_text(json.dumps({'meta': meta, 'tests': sorted(failed)}))
     else:
-        lines = ['## Published-data replay']
+        lines = [f'## Published-data replay ({meta} usage)']
+        if not candidate:
+            lines.append('The candidate did not record individual failures. The full baseline suite was replayed.')
         for name in sorted(candidate):
             if name in failed:
                 status = 'also failed on published data'

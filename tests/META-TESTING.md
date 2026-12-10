@@ -15,6 +15,6 @@ python -m unittest discover -s tests -v
 POKELATOR_TEST_META=shifted python -m unittest discover -s tests -v
 ```
 
-The second mode reverses ranks and usage frequencies, swaps physical and special allocations, and simulates forms with missing format usage or unreported items. Named fixtures stay fixed; integration cases see the shifted data. Both modes run in CI. Do not automatically regenerate fixtures during nightly refreshes.
+The second mode reverses ranks and usage frequencies, swaps physical and special allocations, and simulates forms with missing format usage or unreported items. Named fixtures stay fixed; integration cases see the shifted data. Both modes run in push CI and on each fresh nightly candidate before publication. A recovery replay uses the mode in which the candidate failed. Do not automatically regenerate fixtures during nightly refreshes.
 
 Large real changes belong in the health report, not a test failure. Reports retain the top 20 from both the in-game popularity source and measured Showdown usage. Compared with the historical report, half of the top ten changing, a rank change of at least 10 places, a usage change of at least 10 percentage points, or a new top-ten entry from outside the previous top 20 is flagged for review. This does not block publication. Older reports without these fields establish a baseline without inventing a trend.

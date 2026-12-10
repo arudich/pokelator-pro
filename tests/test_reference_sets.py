@@ -26,6 +26,9 @@ class ReferenceSetTests(unittest.TestCase):
             with self.subTest(panel=panel):
                 self.evaluate("builderReferences.clear();builderReferences.toggle('Gogoat',true)")
                 self.page.locator(f'[data-builder-panel="{panel}"]').click()
+                if panel=='balance':
+                    self.page.wait_for_function('balanceTrial.finished',timeout=30000)
+                    self.assertFalse(self.evaluate('balanceTrial.error'))
                 self.page.wait_for_selector('.builder-tier-group [data-reference-id]:visible',timeout=30000)
                 tier=self.page.locator('.builder-tier-group:visible').filter(has=self.page.locator('[data-reference-id]')).first
                 ids=set(tier.locator('[data-reference-id]').evaluate_all('(icons)=>icons.map(icon=>icon.dataset.referenceId)'))

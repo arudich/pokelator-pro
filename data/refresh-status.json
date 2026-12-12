@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-11T23:45:08.002684+00:00",
-  "rosterGeneratedAt": "2026-12-11T21:07:58.931Z",
+  "checkedAt": "2026-12-12T22:29:41.264877+00:00",
+  "rosterGeneratedAt": "2026-12-12T19:49:38.805Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "4b951d79f8b9b76011bcc9b8423aad5604a9d3eee70ea8fa08532b22343d3a8c",
+  "rosterSha256": "443b90e82c15181c159789205dddb8335c7b9190b91273fb1fdece69ddf0c450",
   "engine": {
     "package": "@smogon/calc",
     "version": "0.12.0",
@@ -55,7 +55,7 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "f02348acdcac6b4834eba495c4d0921c43924ab471f25cc6443c06b205360c39"
+      "sha256": "b3f197b6c513604fcb4aed54bb1782ea8c5c668aee9aa80cbcebc91cdf7685bb"
     }
   },
   "usageDiscovery": {

@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-12T22:29:41.264877+00:00",
-  "rosterGeneratedAt": "2026-12-12T19:49:38.805Z",
+  "checkedAt": "2026-12-13T21:56:43.666033+00:00",
+  "rosterGeneratedAt": "2026-12-13T17:49:33.965Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "443b90e82c15181c159789205dddb8335c7b9190b91273fb1fdece69ddf0c450",
+  "rosterSha256": "bd2b0f6ea13cd03538de4d19d7373ffde2723fb6c1244d15c530559274e02a8f",
   "engine": {
     "package": "@smogon/calc",
     "version": "0.12.0",
@@ -13,10 +13,10 @@
   },
   "moveMetadata": {
     "package": "@pkmn/dex",
-    "version": "0.11.2",
-    "source": "https://registry.npmjs.org/@pkmn/dex/-/dex-0.11.2.tgz",
-    "integrity": "sha512-QhIRLbOHwja5rzhEjEn2EcQMUi0r5uNkNXKKmit2FjsjilnDS0Y1E6v9iFAZlVoX2PozckDhHXZbaFvoAfoIkg==",
-    "sha256": "1c15bf4b677ed64fc7bc8f0bfdfb9c68c85a0d35a5c716120923510d751633d8",
+    "version": "0.11.3",
+    "source": "https://registry.npmjs.org/@pkmn/dex/-/dex-0.11.3.tgz",
+    "integrity": "sha512-lqwbdXgDpz2Jg6kTCb7lSlNvtRJPl+RWXTLJal0or+g+aoB3xoV7kqHpvPej7MbUCiOeonOv/rf4YwXs7PJKjw==",
+    "sha256": "afda705934c7e28c00005962ff8590576ca2f2675b9edd57a2f9b1ccf7de3ef4",
     "championsOverrides": {
       "source": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/moves.ts",
       "sha256": "714ecbf5dd6f029b286dd944c5f6366d40a6f2958d624c737aefba461d6d3cc8"
@@ -43,7 +43,7 @@
     },
     "pokedex": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/pokedex.ts",
-      "sha256": "d5a43ae401ec72c69139b0dccd569874faa2de93047a647441c27420c4849457"
+      "sha256": "ba2ccdbbcf29a8242f4de6f48cb64135b696559ff24fa789c4c83da3bf5a0850"
     },
     "items": {
       "url": "https://play.pokemonshowdown.com/data/items.js",
@@ -55,7 +55,7 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "b3f197b6c513604fcb4aed54bb1782ea8c5c668aee9aa80cbcebc91cdf7685bb"
+      "sha256": "00e5ea3c576ebc4ffd9af4ac2f778f982fa6cbc2cfd3044e97a8bc658a221421"
     }
   },
   "usageDiscovery": {

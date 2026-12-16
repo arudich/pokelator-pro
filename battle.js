@@ -2,9 +2,10 @@
 (() => {
   'use strict';
   const generation = calc.Generations.get(0);
-  const megaItems = new Map([...generation.items].flatMap(item =>
-    Object.values(item.megaStone || {}).map(form => [form, item.name])));
-  const requiredMegaItem = species => species?.megaStoneName || (species?.isMega ? megaItems.get(species.id) || '' : '');
+  const megaStones = new Map([...generation.items].flatMap(item =>
+    Object.entries(item.megaStone || {}).map(([base,form]) => [form,{base,stone:item.name}])));
+  const requiredMegaItem = species => species?.megaStoneName || (species?.isMega ? megaStones.get(species.id)?.stone || '' : '');
+  const megaBaseName = id => megaStones.get(id)?.base || generation.species.get(calc.toID(id))?.baseSpecies;
   const heldItem = (species, entry) => species.isMega || species.megaStoneName ? requiredMegaItem(species) : entry.item || '';
   const stats = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
   const natureStats = stats.slice(1);
@@ -285,6 +286,6 @@
     });
   }
   window.Battle = {generation, natureOptions, natureStats, effectiveStat, moveMeta, range, withStages, speed, speedTier,speedUsageChance,speedField,fieldScenarios,forecastSpecies,
-    incomingRange, incomingScenarios, selectThreats, isDamageAbility, requiredMegaItem, builderSpeedGroups,
+    incomingRange, incomingScenarios, selectThreats, isDamageAbility, requiredMegaItem, megaBaseName, builderSpeedGroups,
     resolveCombatant:(species,entry)=>({species,entry})};
 })();

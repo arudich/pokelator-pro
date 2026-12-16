@@ -9,6 +9,10 @@ ROOT=Path(__file__).resolve().parents[1]
 STATS=['hp','atk','def','spa','spd','spe']
 
 
+def usage_identity(row,category):
+    return tuple(row['investment'][stat] for stat in STATS) if category=='spreads' else row['name']
+
+
 def payload(path):
     text=Path(path).read_text();start=text.index(' = ')+3
     return json.loads(text[start:].strip().rstrip(';'))
@@ -60,6 +64,10 @@ def validate(root=ROOT,baseline_root=ROOT,verified_usage=False):
                         if any(not isinstance(n,int) or not 0<=n<=32 for n in values) or sum(values)>66:raise ValueError('Invalid spread')
                 if not any((row.get('percent') or 0)>0 for row in rows) and (category=='spreads' or any((row.get('percent') or 0)>0 for row in old_rows)):
                     raise ValueError(f'{species["id"]} {format}: no usable {category} percentages; review source {usage.get("source","unknown")}')
+                previously_weighted={usage_identity(row,category) for row in old_rows if row.get('percent') is not None}
+                for row in rows:
+                    if row.get('percent') is None and usage_identity(row,category) in previously_weighted:
+                        raise ValueError(f'{species["id"]} {format}: missing {category} percentage at rank {row["rank"]}; review source {usage.get("source","unknown")}')
     missing=set(previous)-ids
     if missing:raise ValueError('Previously supported species missing; review before publishing: '+', '.join(sorted(missing)))
     if formats_seen!={'Singles','Doubles'}:raise ValueError('Missing or unexpected in-game usage format')

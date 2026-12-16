@@ -98,19 +98,20 @@ class RefreshSafetyTests(unittest.TestCase):
             roster_file='data/champions-roster.js'
             (baseline/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
             for source_category,category in [('stat_points','spreads'),('move','moves'),('held_item','items'),('ability','abilities'),('stat_alignment','natures')]:
-                with self.subTest(category=category):
-                    rows=[dict(row) for row in original]
-                    for row in rows:
-                        if row['category']==source_category:row['percentage']=''
-                    with path.open('w') as file:
-                        writer=csv.DictWriter(file,fieldnames=rows[0].keys());writer.writeheader();writer.writerows(rows)
-                    built=build(source,path.parent.parent)['pokemon'][0]
-                    usage=built['usage']['Singles']
-                    species['usage']['Singles']=usage
-                    self.assertEqual([row['rank'] for row in usage[category]],list(range(1,len(usage[category])+1)))
-                    (root/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
-                    with self.assertRaisesRegex(ValueError,'Furfrou Singles: no usable '+category+' percentages'):
-                        validate(root,baseline_root=baseline)
+                ranks=[row['rank'] for row in original if row['category']==source_category]
+                for blank_ranks in ([ranks,['2']] if len(ranks)>1 else [ranks]):
+                    with self.subTest(category=category,blank_ranks=blank_ranks):
+                        rows=[dict(row) for row in original]
+                        for row in rows:
+                            if row['category']==source_category and row['rank'] in blank_ranks:row['percentage']=''
+                        with path.open('w') as file:
+                            writer=csv.DictWriter(file,fieldnames=rows[0].keys());writer.writeheader();writer.writerows(rows)
+                        species['usage']['Singles']=build(source,path.parent.parent)['pokemon'][0]['usage']['Singles']
+                        self.assertEqual([row['rank'] for row in species['usage']['Singles'][category]],list(range(1,len(ranks)+1)))
+                        (root/roster_file).write_text('window.CHAMPIONS_ROSTER = '+json.dumps(roster)+';')
+                        error=f'no usable {category} percentages' if blank_ranks==ranks else f'missing {category} percentage at rank 2'
+                        with self.assertRaisesRegex(ValueError,'Furfrou Singles: '+error):
+                            validate(root,baseline_root=baseline,verified_usage=True)
 
     def test_monthly_usage_rejects_interior_gaps_duplicates_and_malformed_rows(self):
         table=TABLE.decode()

@@ -43,7 +43,7 @@ const builderReferences=new ReferenceSets(pokemonCatalog.map(species=>species.id
 const ordinaryForms=new Map();
 const megaFormChoices=new Map();
 function megaBaseSpecies(species) {
-  return species?.isMega ? getPokemonByName(Battle.generation.species.get(calc.toID(species.calcId||species.id))?.baseSpecies) || species : species;
+  return species?.isMega ? getPokemonByName(Battle.megaBaseName(species.calcId||species.id)) || species : species;
 }
 function availableMegaForms(species) {
   const base=megaBaseSpecies(species);if(!base)return [];
@@ -2782,7 +2782,12 @@ function renderBalanceResults() {
   renderOffenseRows(rows,`balance:${state.activeTeamId}:${state.activeOurIndex}:${state.format}:${state.builderTopN}`,'',Balance.groups);
   const status=document.getElementById('builderBalanceStatus');
   status.textContent=balanceTrial.error || (balanceTrial.finished ? '256 usage-sampled duels per matchup · hover for assumptions' : `Simulating 1v1s… ${balanceTrial.rows.length}/${balanceTrial.total} matchups`);
-  if(!balanceTrial.rows.length) document.getElementById('builderOffenseTiers').innerHTML=`<div class="empty-state">${escapeHtml(balanceTrial.error || 'Simulating full-HP matchups…')}</div>`;
+  if(!balanceTrial.total) {
+    status.textContent='';
+    document.getElementById('builderOffenseTiers').innerHTML='<div class="empty-state">No opponents match this filter. Increase Top N or highlight an opponent.</div>';
+  } else if(!balanceTrial.rows.length) {
+    document.getElementById('builderOffenseTiers').innerHTML=`<div class="empty-state">${escapeHtml(balanceTrial.error || 'Simulating full-HP matchups…')}</div>`;
+  }
   document.getElementById('builderOffenseTiers').setAttribute('aria-label','Estimated 1v1 matchup outcomes');
 }
 function renderBuilderBalance(selected) {
@@ -2806,7 +2811,7 @@ function renderBuilderBalance(selected) {
     const weightsById=new Map(job.targets.map(target=>[target.scenarioId,target.weight]));
     const rows=reusable ? balanceTrial.rows.map(row=>({...row,weight:weightsById.get(row.scenarioId)})) : [];
     cancelBalanceSearch();stopBalanceOptimization(true);
-    balanceTrial={key,worker:null,rows,finished:Boolean(reusable),total:job.targets.length};
+    balanceTrial={key,worker:null,rows,finished:!job.targets.length || Boolean(reusable),total:job.targets.length};
   }
   balanceTrial.job=job;
   const audit=new Map();

@@ -9,8 +9,8 @@ class BalanceOptimizeTests(unittest.TestCase):
     tearDown = app_tests.AppTests.tearDown
     evaluate = app_tests.AppTests.evaluate
 
-    def load(self):
-        app_tests.AppTests.load(self)
+    def load(self,frozen_usage=False):
+        app_tests.AppTests.load(self,frozen_usage=frozen_usage)
         self.page.add_script_tag(url=self.url+'/balance-optimize.js')
 
     def test_search_legal_full_allocations_quality_and_cancellation(self):
@@ -37,17 +37,21 @@ class BalanceOptimizeTests(unittest.TestCase):
             self.assertTrue(all(0<=n<=32 for n in investment.values()))
 
     def test_scores_share_field_weight_and_optimization_previews_without_saving(self):
-        self.load()
+        self.load(frozen_usage=True)
         self.assertAlmostEqual(self.evaluate('Balance.totalScore([{wins:64,samples:256,weight:0.5},{wins:192,samples:256,weight:0.5},{wins:128,samples:256}])'),1)
         self.evaluate("""() => {
           state.ourTeam=[sanitizeTeamEntry({name:'Garchomp',investment:{atk:32,spe:32},moveSet:['Dragon Claw','Earthquake']})];
-          state.activeOurIndex=0;state.builderTopN=1;render();
+          state.activeOurIndex=0;
+          builderReferences.toggle('Rillaboom',true);builderReferences.only=true;
+          state.metaMode=false;render();
         }""")
         before=self.evaluate('JSON.stringify(state.ourTeam)')
         library=self.evaluate('localStorage.getItem(LIBRARY_KEY)')
         self.page.locator('#teamBuilderButton').click()
         self.page.locator('[data-builder-panel="balance"]').click()
         self.page.wait_for_function('balanceTrial.finished')
+        self.assertFalse(self.evaluate('balanceTrial.error'))
+        self.assertEqual(self.evaluate('balanceTrial.job.targets.map(t=>t.weight)'),[0.5,0.5])
         baseline=self.evaluate('Balance.totalScore(balanceTrial.rows)')
         self.page.locator('#balanceOptimizeStart').click()
         self.page.wait_for_function('!balanceOptimization.running',timeout=60000)
@@ -65,6 +69,24 @@ class BalanceOptimizeTests(unittest.TestCase):
         self.assertFalse(self.evaluate('balanceOptimization.running'))
         self.assertIsNone(self.evaluate('balanceOptimization.worker'))
         self.assertIsNotNone(self.evaluate('balanceOptimization.best'))
+
+    def test_top_filter_without_opponents_explains_how_to_resume(self):
+        self.load()
+        self.evaluate("""() => {
+          state.builderTopN=1;
+          for(const species of pokerData) {
+            const usage=species.usage?.[state.format];
+            if(usage?.rank===1) usage.rank=2;
+          }
+        }""")
+        self.page.locator('#teamBuilderButton').click()
+        self.page.locator('[data-builder-panel="balance"]').click()
+        self.assertIn('No opponents match this filter',self.page.locator('#builderOffenseTiers').inner_text())
+        self.assertTrue(self.page.locator('#balanceOptimizeStart').is_disabled())
+        self.assertTrue(self.evaluate('balanceTrial.finished && !balanceTrial.worker'))
+        self.evaluate("builderReferences.toggle('Rillaboom',true);state.metaMode=false;render()")
+        self.page.wait_for_function('balanceTrial.finished && balanceTrial.rows.length>0')
+        self.assertTrue(self.page.locator('#balanceOptimizeStart').is_enabled())
 
     def test_reused_trials_and_damage_match_fresh_calculations(self):
         self.load()

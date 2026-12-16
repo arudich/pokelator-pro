@@ -1,5 +1,5 @@
 {
-  "reviewedOn": "2026-12-03",
+  "reviewedOn": "2026-12-16",
   "purpose": "Verified dispositions, not a blanket suppression list. Reopen when evidence contradicts a disposition.",
   "findings": [
     {
@@ -15,7 +15,17 @@
     {
       "id": "usage-weight-loss-with-intact-ranks",
       "disposition": "fixed",
-      "verification": "Snapshot validation rejects spreads with no positive weights, and previously weighted usage categories that lose all usable percentages. A CSV-to-validator regression blanks each of five categories while preserving row identities/ranks. Short consecutive lists and a concentrated 100-percent spread remain valid."
+      "verification": "Snapshot validation rejects a missing percentage on any previously weighted move, item, ability, nature or stat allocation still in the list, even after its rank changes. The CSV regression covers entire categories and a single missing lower percentage with all rows intact. Observed percentages can change, including to zero, and verified short lists are accepted."
+    },
+    {
+      "id": "female-mega-meowstic",
+      "disposition": "fixed",
+      "verification": "The upstream female record shares the male Mega's stats, ability and image. The importer preserves the female learnset and usage. The calculator's Meowsticite mapping identifies both forms separately. A browser regression checks the saved stone, damage, toggling back and the separate Showdown weights."
+    },
+    {
+      "id": "balance-optimizer-empty-top-one-test",
+      "disposition": "fixed",
+      "verification": "In the December 16 candidate, simulated partial Doubles coverage left zero opponents in the top-one filter. Balance now explains how to widen an empty filter. Tests cover resuming after highlighting an opponent and starting a real optimizer search across both weighted field scenarios."
     },
     {
       "id": "static-meta-browser-test-assumptions",

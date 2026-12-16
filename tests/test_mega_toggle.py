@@ -10,6 +10,32 @@ class MegaToggleTests(unittest.TestCase):
     load = app_tests.AppTests.load
     evaluate = app_tests.AppTests.evaluate
 
+    def test_meowsticite_preserves_female_form_through_save_damage_and_meta_weights(self):
+        self.load()
+        self.evaluate("""() => {
+          state.ourTeam=[sanitizeTeamEntry({name:'Meowstic Female',item:'',moveSet:['Psychic']})];
+          state.opponentList=[sanitizeOpponentEntry({name:'Machamp'})];
+          state.activeOurIndex=state.activeOpponentIndex=0;render();
+        }""")
+        item=self.page.locator('.expanded-team [data-field="item"]')
+        item.fill('Meowsticite');item.press('Enter')
+        self.page.reload()
+        self.assertEqual(self.page.locator('#ourActiveSummary .summary-name').inner_text(),'Mega Meowstic Female')
+        result=self.evaluate("""() => {
+          const entry=state.ourTeam[0], female=battleSpecies(entry,'our');
+          const male=megaFormForStone(getPokemonByName('Meowstic'),'Meowsticite');
+          const meta=META_USAGE.formats[state.format].species;
+          meta.meowsticfmega={percent:3};meta.meowsticmmega={percent:1};state.metaMode=true;
+          const weights=statDistributionWeights([female,male]);
+          return [entry.item,female.calcId,male.id,calculateMoveRange(entry,state.opponentList[0],'Psychic').maxDamage,
+            weights.get(female.id),weights.get(male.id)];
+        }""")
+        self.assertEqual(result[:3],['Meowsticite','Meowstic-F-Mega','Meowstic-M-Mega'])
+        self.assertGreater(result[3],0)
+        self.assertEqual(result[4:],[1.5,0.5])
+        self.page.locator('[data-mega-side="our"]').click()
+        self.assertEqual(self.page.locator('#ourActiveSummary .summary-name').inner_text(),'Meowstic Female')
+
     def fixture(self):
         self.load(frozen_usage=True)
         self.evaluate("""() => {

@@ -118,7 +118,13 @@ def build(index, usage_dir=None, verify_usage=False):
                     'spreads': sorted(spreads, key=lambda row: row['rank'])}
             if verify_usage:
                 verify_usage_summary(reference, current_usage, record['showdownName'])
-        for form in summary['forms']:
+        forms = summary['forms']
+        # The index lists a shared Mega under its male ID on both sex records.
+        # Keep the female parent's moves and usage with the female calculator ID.
+        if record['showdownName'] == 'Meowstic-F' and not any(f['showdown_name'] == 'Meowstic-F-Mega' for f in forms):
+            forms = [dict(f, showdown_name='Meowstic-F-Mega', saved_name='Mega Meowstic Female')
+                     if f['showdown_name'] == 'Meowstic-M-Mega' else f for f in forms]
+        for form in forms:
             name = form['saved_name']
             stats = {key: form[source] for key, source in fields.items()}
             if not all(isinstance(value, (int, float)) and value > 0 for value in stats.values()):

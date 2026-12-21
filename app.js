@@ -1549,7 +1549,7 @@ function bindUsagePicker(input,{choices,markup,choose,kind='pokemon',hint='',mov
 function updateUsagePicker(picker=activeUsagePicker) {
   if(!picker) return;
   const {input,popup,items,cursor,kind,pokemonFilters}=picker;
-  const canGrid=pokemonFilters?.active && pokemonFilters.enabled;
+  const canGrid=Boolean(pokemonFilters),filtersOn=pokemonFilters?.active && pokemonFilters.enabled;
   const grid=picker===gridUsagePicker;
   const listId=grid ? 'pokemon-grid-options' : 'pokemon-picker-options';
   if(pokemonFilters) popup.removeAttribute('role');
@@ -1561,22 +1561,22 @@ function updateUsagePicker(picker=activeUsagePicker) {
   const focusedControl=popup.contains(document.activeElement) ? document.activeElement.dataset.pickerControl : undefined;
   const filterToggle=pokemonFilters?.active ? `<button type="button" class="mini-button" data-picker-filter-toggle data-picker-control="filters" aria-label="Apply Pokémon filters" aria-pressed="${pokemonFilters.enabled}">Filters ${pokemonFilters.enabled ? 'on' : 'off'}</button>` : '';
   const layoutButton=(layout,label,pressed='')=>`<button type="button" class="mini-button" data-picker-control="${layout}" ${pressed!=='' ? `aria-pressed="${pressed}"` : ''}>${label}</button>`;
-  const layoutControls=grid ? `<button type="button" class="mini-button" data-picker-control="edit-filters" aria-controls="${pokemonFilters.panel.id}">Edit filters</button>
-    ${layoutButton('stats','Base stats',picker.layout==='stats')}<button type="button" class="mini-button picker-grid-close" data-picker-control="list" aria-label="Close">×</button>`
+  const filterBar=grid ? `<div class="picker-filter-bar" role="group" aria-label="Pokémon filters">${pokemonFilters.chips().map(chip=>`<button type="button" class="mini-button" data-picker-control="chip-${chip.key}" data-filter-chip="${chip.key}" aria-pressed="${chip.active}" ${chip.toggle ? '' : `aria-haspopup="dialog" aria-controls="${pokemonFilters.panel.id}"`} ${chip.disabled ? 'disabled title="No matching Pokémon is marked as achieved"' : ''}>${escapeHtml(chip.title)}${chip.active && chip.summary ? `<span>${escapeHtml(chip.summary)}</span>` : ''}</button>`).join('')}${pokemonFilters.active ? '<button type="button" class="mini-button picker-filter-reset" data-picker-control="reset-filters">Reset</button>' : ''}</div>` : '';
+  const layoutControls=grid ? `${layoutButton('stats','Base stats',picker.layout==='stats')}<button type="button" class="mini-button picker-grid-close" data-picker-control="list" aria-label="Close">×</button>`
     : canGrid ? layoutButton('compact','Grid') : '';
   const count=grid ? `<strong>${items.filter(item=>!item.savedBuild).length} matching Pokémon</strong>` : '';
   const source=rankingHint || picker.hint || `${state.format} · ${snapshot?.month || ''} Showdown usage`;
   const markup=grid ? item=>pokemonGridChoiceMarkup(item,picker.layout==='stats') : picker.markup;
   const optionClass=kind==='pokemon' ? 'search-item' : kind==='ability' ? 'ability-choice' : kind==='item' ? 'item-choice' : 'move-choice';
-  const choices=items.length ? items.map((item,index)=>`${item.savedBuild && !items[index-1]?.savedBuild ? '<div class="choice-source saved-build-divider">Saved builds · per team</div>' : ''}<div role="option" aria-selected="${index===cursor}" id="${usageChoiceId(picker,index)}" data-choice-index="${index}" class="${optionClass} usage-choice ${index===cursor ? 'active' : ''}">${markup(item)}</div>`).join('') : '<div class="empty-state">No matching choices.</div>';
+  const choices=items.length ? items.map((item,index)=>`${item.savedBuild && !items[index-1]?.savedBuild ? '<div class="choice-source saved-build-divider">Saved builds · per team</div>' : ''}<div role="option" aria-selected="${index===cursor}" id="${usageChoiceId(picker,index)}" data-choice-index="${index}" class="${optionClass} usage-choice ${index===cursor ? 'active' : ''}${pokemonFilters && achievements.achieved.has(pokedexNumber(item)) ? ' achieved' : ''}">${markup(item)}</div>`).join('') : '<div class="empty-state">No matching choices.</div>';
   const summary=[];
   if(grid && picker.member) summary.push(`Editing ${pokemonDisplayName(picker.member)}`);
-  if(grid && canGrid) {
+  if(grid && filtersOn) {
     summary.push(...pokemonFilters.moves);
     if(pokemonFilters.stabTargets.length) summary.push(`STAB into ${pokemonFilters.stabTargets.join(', ')}`);
   }
   summary.push(source);
-  popup.innerHTML=`<div class="choice-source"><div class="picker-source-copy">${count}<span>${escapeHtml(summary.join(' · '))}</span></div>${filterToggle || layoutControls ? `<div class="picker-controls">${filterToggle}${layoutControls}</div>` : ''}</div>`
+  popup.innerHTML=`<div class="choice-source"><div class="picker-source-copy">${count}<span>${escapeHtml(summary.join(' · '))}</span></div>${filterToggle || layoutControls ? `<div class="picker-controls">${filterToggle}${layoutControls}</div>` : ''}${filterBar}</div>`
     +(pokemonFilters ? `<div id="${listId}" data-results-layout="${picker.layout}" role="listbox" aria-label="Pokémon results">${choices}</div>` : choices);
   if(kind==='move' && input.moveFilters && !input.moveFilters.onRequirement)popup.querySelector('.choice-source').append(input.moveFilters.button);
   const controls=[...popup.querySelectorAll('[data-picker-control]')];
@@ -1587,7 +1587,9 @@ function updateUsagePicker(picker=activeUsagePicker) {
       if(action==='filters') {
         pokemonFilters.setEnabled(!pokemonFilters.enabled);
         resetUsagePickerQuery(picker,picker.query);
-      } else if(action==='edit-filters') pokemonFilters.toggle(control);
+      } else if(action==='chip-achievements') pokemonFilters.toggleAchieved();
+      else if(action.startsWith('chip-')) pokemonFilters.openSection(control.dataset.filterChip,control);
+      else if(action==='reset-filters') {pokemonFilters.close();pokemonFilters.reset();pokemonFilters.changed();}
       else changeUsagePickerLayout(picker,action==='stats' && picker.layout==='stats' ? 'compact' : action);
     });
     control.addEventListener('keydown',event=>{
@@ -1624,7 +1626,7 @@ function updateUsagePicker(picker=activeUsagePicker) {
   else input.removeAttribute('aria-activedescendant');
   if(!popup.matches(':popover-open')) popup.showPopover();
   positionUsagePicker(picker);
-  if(grid) pokemonFilters.setGridButton(popup.querySelector('[data-picker-control="edit-filters"]'));
+  if(grid) pokemonFilters.setGridButton(popup.querySelector(`[data-filter-chip="${pokemonFilters.focusSection}"]`));
   if(focusedControl) {
     const target=controls.find(control=>control.dataset.pickerControl===focusedControl) || controls[1] || controls[0] || input;
     target.focus({preventScroll:true});
@@ -3393,17 +3395,26 @@ function bindStaticControls() {
   const createFilters=input=>new PokemonFilters({catalog:pokemonCatalog,generation:Battle.generation,usage:pokemonUsageReference,dexNumber:pokedexNumber,
     moveMeta:Battle.moveMeta,priorityChoices,priorityRanking,usageData:getUsage,bindPicker:bindUsagePicker,moveMarkup:moveChoiceMarkup,abilityMarkup:abilityChoiceMarkup,
     shouldFloat:()=>Boolean(gridUsagePicker),
+    achieved:species=>achievements.achieved.has(pokedexNumber(species)),
+    onChange:()=>{if(gridUsagePicker) refreshUsagePicker(gridUsagePicker);},
     onDismiss:()=>{if(gridUsagePicker) refreshUsagePicker(gridUsagePicker);},
     onApply:()=>{
       if(gridUsagePicker) {
         const picker=gridUsagePicker;
         resetUsagePickerQuery(picker,picker.query);
-        return picker.input.getClientRects().length ? picker.input : picker.popup.querySelector('[data-picker-control="edit-filters"]');
+        return picker.input.getClientRects().length ? picker.input : picker.popup.querySelector('[data-filter-chip]');
       }
       input.value='';
     }});
   teamPokemonFilters=createFilters(document.getElementById('teamPokemonInput'));
   teamPokemonFilters.mount(document.getElementById('teamPokemonInput'));
+  document.getElementById('teamGridButton').addEventListener('click',()=>{
+    const input=document.getElementById('teamPokemonInput');
+    if(gridUsagePicker?.input===input) {changeUsagePickerLayout(gridUsagePicker,'list');closeUsagePicker();return;}
+    input.focus();
+    const picker=usagePickerFor(input);
+    if(picker && picker!==gridUsagePicker) changeUsagePickerLayout(picker,'compact');
+  });
   bindUsagePicker(document.getElementById('pokemonSearchInput'),{choices:query=>buildSearchResults(query),markup:pokemonChoiceMarkup,choose:item=>addOpponentFromSearch(item.name)});
   bindUsagePicker(document.getElementById('teamPokemonInput'),{pokemonFilters:teamPokemonFilters,choices:buildTeamSearchResults,markup:pokemonChoiceMarkup,choose:item=>addTeamPokemon(item.name,item.savedBuild,item.satisfyingSet)});
   opponentVoice=new OpponentVoice.Controller({button:document.getElementById('opponentVoiceButton'),status:document.getElementById('opponentVoiceStatus'),catalog:pokemonCatalog,rank:species=>pokemonUsageReference(species)?.percent || 0,add:addOpponentsByName,active:()=>state.view==='battle'});

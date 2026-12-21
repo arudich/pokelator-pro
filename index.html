@@ -6,7 +6,7 @@
     <title>Pokelator Pro</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/branding/favicon.png?v=20261121-math-icon" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/apple-touch-icon.png?v=20261121-math-icon" />
-    <link rel="stylesheet" href="styles.css?v=20261221-achievements" />
+    <link rel="stylesheet" href="styles.css?v=20261221-achievement-filter" />
   </head>
   <body>
     <div class="app-shell">
@@ -60,6 +60,7 @@
           <form id="teamAddForm" class="search-box">
             <label class="field-label" for="teamPokemonInput">Add Pokémon <span id="teamCount"></span></label>
             <div class="team-add-row"><input id="teamPokemonInput" type="text" list="speciesList" placeholder="Choose a Pokémon" autocomplete="off" required />
+              <button id="teamGridButton" type="button" class="mini-button" aria-label="Show Pokémon grid">Grid</button>
               <button id="addTeamButton" type="submit" class="mini-button">Add</button></div>
             <p id="teamAddStatus" class="status-note" role="status" hidden></p>
           </form>
@@ -290,7 +291,7 @@
     <script src="components/priority-moves.js?v=20261123-distinct-moves"></script>
     <script src="components/move-filters.js?v=20261128-grid-stab"></script>
     <script src="components/satisfying-moves.js?v=20261128-grid-stab"></script>
-    <script src="components/pokemon-filters.js?v=20261128-dex-sort"></script>
+    <script src="components/pokemon-filters.js?v=20261221-achievement-filter"></script>
     <script src="multi-hit.js?v=20261123-battle-assume-hits"></script>
     <script src="battle.js?v=20261202-champions"></script>
     <script src="offense.js?v=20261123-priority"></script>
@@ -300,7 +301,7 @@
     <script src="analytics.js?v=20261120-health-reports"></script>
     <script src="components/opponent-voice.js?v=20261124-space-tap-hold"></script>
     <div id="pokemonGridResults" class="search-results usage-choice-popup pokemon-grid-popup" aria-label="Pokémon results grid" popover="manual"></div>
-    <script src="app.js?v=20261221-achievements"></script>
+    <script src="app.js?v=20261221-achievement-filter"></script>
     <script src="components/tutorial.js?v=20261202-champions"></script>
     <script src="components/quick-tooltips.js?v=20261128-half-second-hover"></script>
   </body>

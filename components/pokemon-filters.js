@@ -2,15 +2,15 @@
 (() => {
   const sortLabels={usage:'Usage Ranking',dex:'Pokédex Number',priority:'Priority Strength',hp:'HP',atk:'Attack',def:'Defense',spa:'Sp. Atk',spd:'Sp. Def',spe:'Speed'};
   class PokemonFilters {
-    constructor({catalog,generation,usage,dexNumber,moveMeta,bindPicker,moveMarkup,abilityMarkup,onApply,onDismiss=()=>{},shouldFloat=()=>false,priorityChoices=()=>[],priorityRanking=()=>null,usageData=()=>null}) {
-      Object.assign(this,{catalog,generation,usage,dexNumber,moveMeta,bindPicker,moveMarkup,abilityMarkup,onApply,onDismiss,shouldFloat,priorityChoices,priorityRanking,usageData});
+    constructor({catalog,generation,usage,dexNumber,moveMeta,bindPicker,moveMarkup,abilityMarkup,onApply,onDismiss=()=>{},shouldFloat=()=>false,priorityChoices=()=>[],priorityRanking=()=>null,usageData=()=>null,achieved=()=>false,onChange=()=>{}}) {
+      Object.assign(this,{catalog,generation,usage,dexNumber,moveMeta,bindPicker,moveMarkup,abilityMarkup,onApply,onDismiss,shouldFloat,priorityChoices,priorityRanking,usageData,achieved,onChange});
       this.moveQueryCache=new Map();this.moveMetaCache=new Map();this.satisfyingCache=new WeakMap();
       this.moveOptions={moveMeta:name=>this.meta(name),priorityChoices,
         typeEffectiveness:(type,target)=>this.generation.types.get(type.toLowerCase())?.effectiveness[target] ?? 1};
       this.reset();
     }
-    reset() {this.moves=[];this.moveQueries=[];this.abilities=[];this.types=[];this.resists=[];this.stabTargets=[];this.priorityRequired=false;this.priorityConditional=true;this.priorityUsage=0;this.priorityCategory='';this.priorityType='';this.sort='usage';this.enabled=true;this.showAll=false;this.openSections=new Set();this.lastSection=null;}
-    get active() {return this.moves.length+this.moveQueries.length+this.abilities.length+this.types.length+this.resists.length+this.stabTargets.length>0 || this.priorityRequired || this.sort!=='usage';}
+    reset() {this.moves=[];this.moveQueries=[];this.abilities=[];this.types=[];this.resists=[];this.stabTargets=[];this.priorityRequired=false;this.priorityConditional=true;this.priorityUsage=0;this.priorityCategory='';this.priorityType='';this.sort='usage';this.achievedOnly=false;this.enabled=true;this.showAll=false;this.openSections=new Set();this.lastSection=null;}
+    get active() {return this.moves.length+this.moveQueries.length+this.abilities.length+this.types.length+this.resists.length+this.stabTargets.length>0 || this.priorityRequired || this.achievedOnly || this.sort!=='usage';}
     get requiresMoves() { return this.enabled && this.hasMoveRequirements(); }
     setEnabled(enabled) {
       this.enabled=enabled;
@@ -56,7 +56,8 @@
     }
 
     matches(species,filters=this) {
-      return filters.moves.every(name=>species.learnset.includes(name))
+      return (!filters.achievedOnly || this.achieved(species))
+        && filters.moves.every(name=>species.learnset.includes(name))
         && this.queryMatches(species,filters.moveQueries || [],species.abilities?.filter(a=>!filters.abilities.length || filters.abilities.includes(a)))
         && (!filters.abilities.length || filters.abilities.some(name=>species.abilities.includes(name)))
         && filters.types.every(type=>species.types.includes(type))
@@ -97,6 +98,42 @@
         <div class="filter-types">${[['','Either Category'],['Physical','Physical'],['Special','Special']].map(([value,label])=>control('priorityCategory',value,label)).join('')}</div>
         <div class="filter-types">${['',...types].map(value=>control('priorityType',value,value || 'Any Type')).join('')}</div></div>`;
     }
+    summary(key) {
+      if(key==='moves' && this.moveQueries.length) return [...this.moves,...this.moveQueries.map(MoveFilters.describe)].join('; ');
+      if(key==='priority') return this.priorityRequired || this.sort==='priority' ? 'Damaging attacks' : 'Any';
+      if(key==='sort') return sortLabels[this.sort];
+      if(key==='achievements') return this.achievedOnly ? '100 wins' : 'Any';
+      return this[key].join(key==='abilities' ? ' or ' : ', ') || 'Any';
+    }
+    sectionActive(key) {
+      return key==='sort' ? this.sort!=='usage' : key==='priority' ? this.priorityRequired || this.sort==='priority'
+        : key==='achievements' ? this.achievedOnly : this[key].length>0 || (key==='moves' && this.moveQueries.length>0);
+    }
+    /* One entry per filter section, for the row of filter buttons above the results grid. */
+    chips() {
+      return [['moves','Moves'],['abilities','Ability'],['types','Type'],['resists','Resists'],['stabTargets','STAB into'],['priority','Priority'],['sort','Sort']]
+        .map(([key,title])=>({key,title,summary:this.summary(key),active:this.sectionActive(key)}))
+        .concat({key:'achievements',title:'100 wins',summary:'',active:this.achievedOnly,toggle:true,disabled:!this.achievedOnly && !this.canChange('achievedOnly',true)});
+    }
+    toggleAchieved() {
+      if(this.achievedOnly || this.canChange('achievedOnly',true)) this.achievedOnly=!this.achievedOnly;
+      this.changed();
+    }
+    changed() {
+      if(this.shouldFloat()) this.enabled=true;
+      this.render();
+      this.onChange();
+    }
+    openSection(key,trigger) {
+      if(!this.panel.hidden && this.focusSection===key) {this.close(true);return;}
+      this.focusSection=key;this.trigger=this.gridButton=trigger;
+      this.panel.hidden=false;
+      this.updateExpanded();
+      this.render();
+      this.syncPanelLayer();
+      this.positionPanel();
+      this.panel.querySelector('input:not(:disabled)')?.focus({preventScroll:true});
+    }
     mount(input) {
       this.input=input;
       this.button=document.createElement('button');this.button.type='button';this.button.className='mini-button pokemon-filter-toggle';
@@ -107,6 +144,9 @@
       input.closest('.search-box').append(this.panel);
       this.button.addEventListener('click',()=>this.toggle(this.button));
       new ResizeObserver(()=>this.positionPanel()).observe(this.panel);
+      document.addEventListener('pointerdown',event=>{
+        if(this.focusSection && !this.panel.hidden && !this.panel.contains(event.target) && !event.target.closest?.('[data-filter-chip],#searchResults,.move-filter-panel')) this.close();
+      });
       this.render();
     }
     setGridButton(button) {
@@ -123,6 +163,7 @@
     toggle(trigger) {
       this.trigger=trigger;
       if(!this.panel.hidden) {this.close(true);return;}
+      this.focusSection=null;
       this.panel.hidden=false;
       this.updateExpanded();
       this.render();
@@ -130,7 +171,7 @@
       if(this.panel.matches(':popover-open')) this.panel.querySelector('[data-filter-close]').focus({preventScroll:true});
     }
     close(restoreFocus=false) {
-      this.panel.hidden=true;
+      this.panel.hidden=true;this.focusSection=null;
       this.updateExpanded();
       this.syncPanelLayer();
       if(restoreFocus) {
@@ -155,11 +196,11 @@
       const anchor=this.input.parentElement.getBoundingClientRect();
       const trigger=this.trigger?.getBoundingClientRect();
       const reference=trigger?.height && trigger.bottom>0 && trigger.top<innerHeight ? trigger : anchor;
-      const width=Math.min(Math.max(anchor.width,240),innerWidth-16);
+      const width=Math.min(Math.max(anchor.width,this.focusSection ? 300 : 240),innerWidth-16);
       const above=reference.top-16,below=innerHeight-reference.bottom-16;
       const down=below>=Math.min(330,above);
       this.panel.style.width=`${width}px`;
-      this.panel.style.left=`${Math.max(8,Math.min(anchor.left,innerWidth-width-8))}px`;
+      this.panel.style.left=`${Math.max(8,Math.min(this.focusSection ? reference.left : anchor.left,innerWidth-width-8))}px`;
       this.panel.style.maxHeight=`${Math.max(0,Math.min(550,down ? below : above))}px`;
       this.panel.style.top=`${Math.max(8,down ? reference.bottom+8 : reference.top-this.panel.offsetHeight-8)}px`;
     }
@@ -167,25 +208,26 @@
       const typeNames=[...this.generation.types].map(type=>type.name).filter(name=>name!=='???' && name!=='Stellar');
       const chips=(key,separator='')=>this[key].map((name,index)=>`${index && separator ? '<small class="filter-or">or</small>' : ''}<button type="button" class="mini-button filter-chip" data-remove-filter="${key}" data-index="${index}" aria-label="Remove ${name}" ${!this.canChange(key,this[key].filter((_,i)=>i!==index)) ? 'disabled title="Other filters depend on this ability; remove those filters first"' : ''}>${name} ×</button>`).join('');
       const typeButtons=key=>typeNames.filter(name=>this[key].includes(name) || this.canChange(key,[...this[key],name])).map(name=>`<button type="button" class="mini-button filter-type" data-filter-type="${key}" data-type="${name}" aria-pressed="${this[key].includes(name)}" ${key==='types' && this.types.length===2 && !this.types.includes(name) ? 'disabled' : ''}>${name}</button>`).join('');
-      const selected=key=>key==='moves' && this.moveQueries.length ? [...this.moves,...this.moveQueries.map(MoveFilters.describe)].join('; ') : this[key].join(key==='abilities' ? ' or ' : ', ') || 'Any';
-      const section=(key,title,summary,body)=>`<details class="filter-section" data-filter-section="${key}" ${this.openSections.has(key) ? 'open' : ''}><summary><strong>${title}</strong><span>${summary}</span></summary><div class="filter-section-body">${body}</div></details>`;
-      this.panel.innerHTML=`<div class="filter-panel-heading"><strong>Find Your Pokémon</strong><button type="button" class="mini-button" data-filter-close aria-label="Close filters">×</button></div>`
-        +section('moves','Moves',selected('moves'),`<div class="filter-field"><small>Must learn all · ${this.moves.length+this.moveQueries.length}/4</small><input aria-label="Filter by moves" data-filter-search="moves" placeholder="Add a move…" ${this.moves.length+this.moveQueries.length===4 ? 'disabled' : ''}><div class="filter-chips">${chips('moves')}${this.moveQueries.map((q,i)=>`<button type="button" class="mini-button filter-chip move-query-chip" data-remove-query="${i}">${MoveFilters.describe(q)} ×</button>`).join('')}</div></div>`)
+      const selected=key=>this.summary(key);const focus=this.focusSection;const titles={};
+      const section=(key,title,summary,body)=>{titles[key]=title;return focus && focus!==key ? '' : `<details class="filter-section" data-filter-section="${key}" ${focus || this.openSections.has(key) ? 'open' : ''}><summary><strong>${title}</strong><span>${summary}</span></summary><div class="filter-section-body">${body}</div></details>`;};
+      const sections=section('moves','Moves',selected('moves'),`<div class="filter-field"><small>Must learn all · ${this.moves.length+this.moveQueries.length}/4</small><input aria-label="Filter by moves" data-filter-search="moves" placeholder="Add a move…" ${this.moves.length+this.moveQueries.length===4 ? 'disabled' : ''}><div class="filter-chips">${chips('moves')}${this.moveQueries.map((q,i)=>`<button type="button" class="mini-button filter-chip move-query-chip" data-remove-query="${i}">${MoveFilters.describe(q)} ×</button>`).join('')}</div></div>`)
         +section('abilities','Ability',selected('abilities'),`<div class="filter-field"><small>Match any selected ability</small><input aria-label="Filter by ability" data-filter-search="abilities" placeholder="Add an ability…"><div class="filter-chips">${chips('abilities','or')}</div></div>`)
         +section('types','Type',selected('types'),`<small>Match both · up to 2</small><div class="filter-types">${typeButtons('types')}</div>`)
         +section('resists','Resists Type',selected('resists'),`<small>Resist every selected type; immunities count</small><div class="filter-types">${typeButtons('resists')}</div>`)
         +section('stabTargets','Super-Effective STAB',selected('stabTargets'),`<small title="Protean and Libero appear in results, but each added type must leave a Pokémon covering all selected types with its natural STAB.">Into each selected type · includes Protean / Libero</small><div class="filter-types">${typeButtons('stabTargets')}</div>`)
         +section('priority','Priority',this.priorityRequired || this.sort==='priority' ? 'Damaging attacks' : 'Any',this.priorityMarkup(typeNames))
         +section('sort','Sort By',sortLabels[this.sort],`<div class="filter-types">${Object.entries(sortLabels).filter(([key])=>key!=='priority' || this.canChange('sort','priority')).map(([key,label])=>`<button type="button" class="mini-button" data-filter-sort="${key}" aria-pressed="${this.sort===key}">${label}</button>`).join('')}</div>`)
-        +`<div class="filter-actions"><span>${this.catalog.filter(species=>this.matches(species)).length} matching Pokémon</span><button type="button" class="mini-button" data-filter-reset>Reset</button><button type="button" class="mini-button" data-filter-apply>Show Pokémon</button></div>`;
+        +section('achievements','Achievements',selected('achievements'),`<small>Pokémon marked in the Achievements view</small><div class="filter-types"><button type="button" class="mini-button" data-filter-achieved aria-pressed="${this.achievedOnly}" ${!this.achievedOnly && !this.canChange('achievedOnly',true) ? 'disabled title="No matching Pokémon is marked as achieved"' : ''}>100 Wins Achieved</button></div>`);
+      this.panel.toggleAttribute('data-focus',Boolean(focus));
+      this.panel.innerHTML=`<div class="filter-panel-heading"><strong>${focus ? titles[focus] : 'Find Your Pokémon'}</strong><button type="button" class="mini-button" data-filter-close aria-label="Close filters">×</button></div>`+sections
+        +(focus ? '' : `<div class="filter-actions"><span>${this.catalog.filter(species=>this.matches(species)).length} matching Pokémon</span><button type="button" class="mini-button" data-filter-reset>Reset</button><button type="button" class="mini-button" data-filter-apply>Show Pokémon</button></div>`);
       this.panel.querySelector('[data-filter-close]').onclick=()=>this.close(true);
       const visitSection=next=>{
         if(this.lastSection && this.lastSection!==next) {
           const previous=this.lastSection;
-          const hasFilter=previous==='sort' ? this.sort!=='usage' : previous==='priority' ? this.priorityRequired || this.sort==='priority' : this[previous].length>0 || (previous==='moves' && this.moveQueries.length>0);
-          if(!hasFilter) {
+          if(!this.sectionActive(previous)) {
             this.openSections.delete(previous);
-            this.panel.querySelector(`[data-filter-section="${previous}"]`).open=false;
+            const details=this.panel.querySelector(`[data-filter-section="${previous}"]`);if(details)details.open=false;
           }
         }
         this.lastSection=next;
@@ -193,7 +235,7 @@
       this.panel.onfocusin=event=>visitSection(event.target.closest('[data-filter-section]')?.dataset.filterSection || null);
       for(const details of this.panel.querySelectorAll('[data-filter-section]')) details.querySelector('summary').onclick=event=>{
         visitSection(details.dataset.filterSection);
-        event.preventDefault();const open=!details.open;
+        event.preventDefault();if(this.focusSection)return;const open=!details.open;
         details.open=open;
         if(open)this.openSections.add(details.dataset.filterSection);else this.openSections.delete(details.dataset.filterSection);
       };
@@ -204,17 +246,19 @@
         const options=key==='moves' ? [...new Set(viable.flatMap(species=>species.learnset))].map(name=>this.moveMeta(name)).filter(Boolean)
           : [...new Set(viable.flatMap(species=>species.abilities))].map(name=>({name,percent:null,description:window.ABILITY_EFFECTS?.[name.toLowerCase().replace(/[^a-z0-9]/g,'')] || ''}));
         const learners=new Map();if(key==='moves')for(const species of viable)for(const name of species.learnset){if(!learners.has(name))learners.set(name,[]);learners.get(name).push(species);}
-        this.bindPicker(input,{moveFilterOptions:{matches:(move,q)=>(learners.get(move.name) || []).some(species=>this.moveWitness(species,move,q)),onRequirement:key==='moves' ? q=>{this.change('moveQueries',[...this.moveQueries,q]);this.render();} : undefined},kind:key==='moves' ? 'move' : 'ability',hint:key==='moves' ? 'Must learn every selected move' : 'Any selected ability matches',
+        this.bindPicker(input,{moveFilterOptions:{matches:(move,q)=>(learners.get(move.name) || []).some(species=>this.moveWitness(species,move,q)),onRequirement:key==='moves' ? q=>{this.change('moveQueries',[...this.moveQueries,q]);this.changed();} : undefined},kind:key==='moves' ? 'move' : 'ability',hint:key==='moves' ? 'Must learn every selected move' : 'Any selected ability matches',
           choices:query=>options.filter(option=>!this[key].includes(option.name) && `${option.name} ${key==='moves' ? option.type : ''}`.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name)),
           markup:key==='moves' ? this.moveMarkup : this.abilityMarkup,
-          choose:option=>{this.change(key,[...this[key],option.name]);this.render();}});
+          choose:option=>{this.change(key,[...this[key],option.name]);this.changed();}});
       }
-      this.panel.querySelectorAll('[data-remove-query]').forEach(button=>button.onclick=()=>{this.change('moveQueries',this.moveQueries.filter((_,i)=>i!==Number(button.dataset.removeQuery)));this.render();});
-      this.panel.querySelectorAll('[data-remove-filter]').forEach(button=>button.onclick=()=>{const key=button.dataset.removeFilter;this.change(key,this[key].filter((_,i)=>i!==Number(button.dataset.index)));this.render();});
-      this.panel.querySelectorAll('[data-filter-type]').forEach(button=>button.onclick=()=>{const key=button.dataset.filterType,name=button.dataset.type;this.change(key,this[key].includes(name) ? this[key].filter(value=>value!==name) : [...this[key],name]);this.render();});
-      this.panel.querySelectorAll('[data-filter-sort]').forEach(button=>button.onclick=()=>{if(this.canChange('sort',button.dataset.filterSort))this.sort=button.dataset.filterSort;this.render();});
-      this.panel.querySelectorAll('[data-priority-key]').forEach(button=>button.onclick=()=>{const key=button.dataset.priorityKey,value=JSON.parse(button.dataset.priorityValue);if(this.canChange(key,value)){this[key]=value;if(key==='priorityRequired' && !value && this.sort==='priority')this.sort='usage';if(key!=='priorityRequired')this.priorityRequired=true;}this.render();});
-      this.panel.querySelector('[data-filter-reset]').onclick=()=>{this.reset();this.render();};
+      this.panel.querySelectorAll('[data-remove-query]').forEach(button=>button.onclick=()=>{this.change('moveQueries',this.moveQueries.filter((_,i)=>i!==Number(button.dataset.removeQuery)));this.changed();});
+      this.panel.querySelectorAll('[data-remove-filter]').forEach(button=>button.onclick=()=>{const key=button.dataset.removeFilter;this.change(key,this[key].filter((_,i)=>i!==Number(button.dataset.index)));this.changed();});
+      this.panel.querySelectorAll('[data-filter-type]').forEach(button=>button.onclick=()=>{const key=button.dataset.filterType,name=button.dataset.type;this.change(key,this[key].includes(name) ? this[key].filter(value=>value!==name) : [...this[key],name]);this.changed();});
+      this.panel.querySelectorAll('[data-filter-sort]').forEach(button=>button.onclick=()=>{if(this.canChange('sort',button.dataset.filterSort))this.sort=button.dataset.filterSort;this.changed();});
+      this.panel.querySelectorAll('[data-priority-key]').forEach(button=>button.onclick=()=>{const key=button.dataset.priorityKey,value=JSON.parse(button.dataset.priorityValue);if(this.canChange(key,value)){this[key]=value;if(key==='priorityRequired' && !value && this.sort==='priority')this.sort='usage';if(key!=='priorityRequired')this.priorityRequired=true;}this.changed();});
+      const achievedButton=this.panel.querySelector('[data-filter-achieved]');if(achievedButton)achievedButton.onclick=()=>this.toggleAchieved();
+      if(this.focusSection)return;
+      this.panel.querySelector('[data-filter-reset]').onclick=()=>{this.reset();this.changed();};
       this.panel.querySelector('[data-filter-apply]').onclick=()=>{
         this.showAll=true;this.setEnabled(true);this.close();
         (this.onApply() || this.input).focus();

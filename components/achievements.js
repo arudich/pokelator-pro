@@ -53,6 +53,7 @@
 
   function sorted(entries,order,measures) {
     const list=[...entries];
+    if(order==='name') return list.sort((a,b)=>a.name.localeCompare(b.name) || a.number-b.number);
     if(order!=='usage') return list.sort((a,b)=>a.number-b.number);
     const value=entry=>measures.get(entry.number)?.share;
     return list.sort((a,b)=>(value(b) ?? -1)-(value(a) ?? -1) || a.number-b.number);

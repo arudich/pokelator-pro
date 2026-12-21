@@ -1562,8 +1562,8 @@ function updateUsagePicker(picker=activeUsagePicker) {
   const focusedControl=popup.contains(document.activeElement) ? document.activeElement.dataset.pickerControl : undefined;
   const filterToggle=pokemonFilters?.active ? `<button type="button" class="mini-button" data-picker-filter-toggle data-picker-control="filters" aria-label="Apply Pokémon filters" aria-pressed="${pokemonFilters.enabled}">Filters ${pokemonFilters.enabled ? 'on' : 'off'}</button>` : '';
   const layoutButton=(layout,label,pressed='')=>`<button type="button" class="mini-button" data-picker-control="${layout}" ${pressed!=='' ? `aria-pressed="${pressed}"` : ''}>${label}</button>`;
-  const filterBar=grid ? `<div class="picker-filter-bar" role="group" aria-label="Pokémon filters">${pokemonFilters.chips().map(chip=>`<button type="button" class="mini-button" data-picker-control="chip-${chip.key}" data-filter-chip="${chip.key}" aria-pressed="${chip.active}" ${chip.toggle ? '' : `aria-haspopup="dialog" aria-controls="${pokemonFilters.panel.id}"`} ${chip.toggle ? `data-achievement-mode="${chip.mode}" aria-label="${escapeHtml(chip.label)}" title="${escapeHtml(chip.label)}"` : ''}>${chip.toggle ? TROPHY_ICON : escapeHtml(chip.title)}${chip.active && chip.summary ? `<span>${escapeHtml(chip.summary)}</span>` : ''}</button>`).join('')}${pokemonFilters.active ? '<button type="button" class="mini-button picker-filter-reset" data-picker-control="reset-filters">Reset</button>' : ''}</div>` : '';
-  const layoutControls=grid ? `${layoutButton('stats','Show Base Stats',picker.layout==='stats')}<button type="button" class="mini-button picker-grid-close" data-picker-control="list" aria-label="Close">×</button>`
+  const filterBar=grid ? `<div class="picker-filter-bar" role="group" aria-label="Pokémon filters">${pokemonFilters.chips().map(chip=>`<button type="button" class="mini-button" data-picker-control="chip-${chip.key}" data-filter-chip="${chip.key}" aria-pressed="${chip.active}" ${chip.toggle ? '' : `aria-haspopup="dialog" aria-controls="${pokemonFilters.panel.id}"`} ${chip.toggle ? `data-achievement-mode="${chip.mode}" aria-label="${escapeHtml(chip.label)}" title="${escapeHtml(chip.label)}"` : ''}>${chip.toggle ? TROPHY_ICON : escapeHtml(chip.title)}${chip.active && chip.summary ? `<span>${escapeHtml(chip.summary)}</span>` : ''}</button>`).join('')}</div>` : '';
+  const layoutControls=grid ? `${pokemonFilters.active ? '<button type="button" class="mini-button" data-picker-control="reset-filters">Reset Filters</button>' : ''}${layoutButton('stats','Show Base Stats',picker.layout==='stats')}<button type="button" class="mini-button picker-grid-close" data-picker-control="list" aria-label="Close">×</button>`
     : canGrid ? layoutButton('compact','Grid') : '';
   const count=grid ? `<strong>${items.filter(item=>!item.savedBuild).length} matching Pokémon</strong>` : '';
   const source=rankingHint || picker.hint || `${state.format} · ${snapshot?.month || ''} Showdown usage`;
@@ -2896,7 +2896,7 @@ function loadAchievements() {
   try {saved=JSON.parse(localStorage.getItem(ACHIEVEMENTS_KEY) || 'null');} catch {}
   const known=new Set(achievementEntries.map(entry=>entry.number));
   return {achieved:new Set((Array.isArray(saved?.achieved) ? saved.achieved : []).filter(number=>known.has(number))),
-    sort:saved?.sort==='usage' ? 'usage' : 'dex',showAchieved:saved?.showAchieved!==false,showUnachieved:saved?.showUnachieved!==false};
+    sort:['usage','name'].includes(saved?.sort) ? saved.sort : 'dex',showAchieved:saved?.showAchieved!==false,showUnachieved:saved?.showUnachieved!==false};
 }
 const achievements=loadAchievements();
 function saveAchievements() {
@@ -3324,7 +3324,7 @@ function bindStaticControls() {
     if(tile) toggleAchievement(Number(tile.dataset.achievement));
   });
   document.getElementById('achievementSort').addEventListener('change', event => {
-    achievements.sort=event.target.value==='usage' ? 'usage' : 'dex';saveAchievements();renderAchievements();
+    achievements.sort=['usage','name'].includes(event.target.value) ? event.target.value : 'dex';saveAchievements();renderAchievements();
   });
   for(const [id,field] of [['achievementShowAchieved','showAchieved'],['achievementShowUnachieved','showUnachieved']]) {
     document.getElementById(id).addEventListener('change', event => {achievements[field]=event.target.checked;saveAchievements();renderAchievements();});

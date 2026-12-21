@@ -81,6 +81,28 @@ class AchievementTests(unittest.TestCase):
         self.assertFalse(self.page.locator('#achievementsPanel').is_visible())
         self.assertTrue(self.page.locator('.our-team-panel').is_visible())
 
+    def test_alphabetical_and_smogon_usage_sorts(self):
+        self.open()
+        sort=self.page.locator('#achievementSort')
+        self.assertEqual(sort.locator('option').evaluate_all('options=>options.map(option=>option.value)'),['dex','usage','smogon','name'])
+        self.assertEqual(sort.locator('option').all_inner_texts(),['Pokédex','Usage (Champions)','Usage (Smogon)','Alphabetical'])
+        sort.select_option('name')
+        expected=self.evaluate("[...achievementEntries].sort((a,b)=>a.name.localeCompare(b.name) || a.number-b.number).map(entry=>entry.number)")
+        self.assertEqual(self.numbers(),expected)
+        sort.select_option('smogon')
+        for format in ['Doubles','Singles']:
+            self.page.locator(f'[data-format="{format}"]').click()
+            expected=self.evaluate("""()=>{
+              const total=entry=>{const records=new Set(entry.forms.map(pokemonUsageReference).filter(Boolean));
+                return records.size ? [...records].reduce((sum,record)=>sum+record.percent,0) : null;};
+              return achievementEntries.map(entry=>[entry.number,total(entry)])
+                .sort((a,b)=>(b[1] ?? -1)-(a[1] ?? -1) || a[0]-b[0]).map(row=>row[0])}""")
+            self.assertEqual(self.numbers(),expected,format)
+        self.page.reload()
+        self.page.wait_for_selector('.achievement-tile')
+        self.assertEqual(self.page.locator('#achievementSort').input_value(),'smogon')
+        self.assertFalse(self.errors)
+
     def test_usage_sort_follows_the_selected_format(self):
         self.open()
         self.page.locator('#achievementSort').select_option('usage')

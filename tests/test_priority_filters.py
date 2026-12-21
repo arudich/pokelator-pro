@@ -52,7 +52,7 @@ class PriorityFilterTests(unittest.TestCase):
         self.assertNotIn('Ranking…',result['text'])
         picker=self.page.locator('#searchResults')
         self.assertEqual(picker.locator('.picker-source-copy').inner_text(),'Priority Strength · Doubles')
-        picker.get_by_role('button',name='Grid',exact=True).click()
+        self.page.locator('#teamGridButton').click()
         self.assertEqual(self.page.locator('#pokemonGridResults .picker-source-copy span').inner_text(),'Priority Strength · Doubles')
         self.assertFalse(self.errors)
 

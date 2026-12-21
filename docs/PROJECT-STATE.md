@@ -1,3 +1,15 @@
+## Team Picker Grid, Achievement Filter And Usage Sources — Branch, December 21, 2026
+
+The Add Pokémon row is now input, Filters, Add, Grid. **Grid** opens the grid of every Pokémon directly, without an active filter, and closes it again; the Add Pokémon drop-down no longer has its own Grid button (the drop-down for changing a team member's species keeps it, because that field has no button beside it). Changing view closes the grid and any open filter popup.
+
+Above the grid is a centred row of filter buttons: Moves, Ability, Type, Resists, STAB into, Priority, Sort and a trophy. Each opens a popup holding that one filter section, and every change is applied to the grid at once; there is no Show Pokémon step there. **Reset Filters** appears left of **Show Base Stats** while a filter is active. The Filters menu beside the input is unchanged apart from a new Achievements section.
+
+Pokémon marked in the Achievements view have the rainbow border around their picture in the picker list and grid; all forms of a marked Pokémon are marked. The trophy filter has three modes, cycled by clicking: off, hide marked Pokémon (trophy struck through), and only marked Pokémon. A mode that would leave no Pokémon is skipped.
+
+Usage sorting names its source everywhere it can be chosen. **Usage (Champions)** is the rank in championsbattledata.com's battle data, already refreshed nightly with the roster; **Usage (Smogon)** is the monthly Showdown ladder figure. The picker defaults to Champions and shows `#rank Champions`; choosing Smogon restores `#rank · percent` and counts as an active filter. The Achievements view offers Pokédex, Usage (Champions) — the owner's sheet measure —, Usage (Smogon) and Alphabetical. Its Smogon measure is the sum of the usage percentages of a Pokémon's distinct usage records. Reason for the split: Smogon's latest month can predate a regulation, so newly legal Pokémon have no Smogon record while Champions already ranks them.
+
+Not changed: the Battle View opponent search is still ordered by Smogon percentage and has no sort control; the Top N cutoff still uses the Champions rank. Tests: `tests/test_achievement_picker.py`, additions in `tests/test_achievements.py`, and updated grid tests in `tests/test_pokemon_filters.py` and `tests/test_priority_filters.py`. The team picker appears in tutorial pictures, so all five need review at the pre-publish refresh.
+
 ## Achievements View — Local, December 21, 2026
 
 A trophy button beside Battle View and Team Builder opens an achievements view for the in-game 100-win mark. It lists each Pokémon once, whatever its forms or Megas, as an image box; clicking a box toggles a rainbow border. Sort by National Pokédex number (default) or usage, and display achieved and not-achieved Pokémon independently. Marks and display options save under `pokelator-pro-achievements-v1`; Export writes `pokelator-achievements.json` listing every Pokémon by name with `true`/`false`, and Import applies such a file, ignoring unknown names.

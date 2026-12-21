@@ -139,7 +139,6 @@
       this.render();
       this.syncPanelLayer();
       this.positionPanel();
-      this.panel.querySelector('input:not(:disabled)')?.focus({preventScroll:true});
     }
     mount(input) {
       this.input=input;
@@ -178,13 +177,14 @@
       if(this.panel.matches(':popover-open')) this.panel.querySelector('[data-filter-close]').focus({preventScroll:true});
     }
     close(restoreFocus=false) {
-      this.panel.hidden=true;this.focusSection=null;
+      this.panel.hidden=true;
       this.updateExpanded();
       this.syncPanelLayer();
       if(restoreFocus) {
         this.onDismiss();
         (this.trigger?.isConnected ? this.trigger : this.button).focus({preventScroll:true});
       }
+      this.focusSection=null;
     }
     syncPanelLayer() {
       const floating=!this.panel.hidden && this.shouldFloat();

@@ -1,6 +1,7 @@
 /* Pokémon-picker constraints; type resistance uses the net defensive typing. */
 (() => {
-  const sortLabels={usage:'Usage (Smogon)',champions:'Usage (Champions)',dex:'Pokédex Number',priority:'Priority Strength',hp:'HP',atk:'Attack',def:'Defense',spa:'Sp. Atk',spd:'Sp. Def',spe:'Speed'};
+  const defaultSort='champions';
+  const sortLabels={champions:'Usage (Champions)',usage:'Usage (Smogon)',dex:'Pokédex Number',priority:'Priority Strength',hp:'HP',atk:'Attack',def:'Defense',spa:'Sp. Atk',spd:'Sp. Def',spe:'Speed'};
   const achievementLabels={'':'Any','hide':'Hide 100-win Pokémon','only':'Only 100-win Pokémon'};
   class PokemonFilters {
     constructor({catalog,generation,usage,dexNumber,moveMeta,bindPicker,moveMarkup,abilityMarkup,onApply,onDismiss=()=>{},shouldFloat=()=>false,priorityChoices=()=>[],priorityRanking=()=>null,usageData=()=>null,achieved=()=>false,onChange=()=>{}}) {
@@ -10,8 +11,8 @@
         typeEffectiveness:(type,target)=>this.generation.types.get(type.toLowerCase())?.effectiveness[target] ?? 1};
       this.reset();
     }
-    reset() {this.moves=[];this.moveQueries=[];this.abilities=[];this.types=[];this.resists=[];this.stabTargets=[];this.priorityRequired=false;this.priorityConditional=true;this.priorityUsage=0;this.priorityCategory='';this.priorityType='';this.sort='usage';this.achievement='';this.enabled=true;this.showAll=false;this.openSections=new Set();this.lastSection=null;}
-    get active() {return this.moves.length+this.moveQueries.length+this.abilities.length+this.types.length+this.resists.length+this.stabTargets.length>0 || this.priorityRequired || Boolean(this.achievement) || this.sort!=='usage';}
+    reset() {this.moves=[];this.moveQueries=[];this.abilities=[];this.types=[];this.resists=[];this.stabTargets=[];this.priorityRequired=false;this.priorityConditional=true;this.priorityUsage=0;this.priorityCategory='';this.priorityType='';this.sort=defaultSort;this.achievement='';this.enabled=true;this.showAll=false;this.openSections=new Set();this.lastSection=null;}
+    get active() {return this.moves.length+this.moveQueries.length+this.abilities.length+this.types.length+this.resists.length+this.stabTargets.length>0 || this.priorityRequired || Boolean(this.achievement) || this.sort!==defaultSort;}
     get requiresMoves() { return this.enabled && this.hasMoveRequirements(); }
     setEnabled(enabled) {
       this.enabled=enabled;
@@ -77,7 +78,7 @@
       this[key]=values;return true;
     }
     apply(rows) {
-      const sort=this.enabled ? this.sort : 'usage';
+      const sort=this.enabled ? this.sort : defaultSort;
       const ranking=sort==='priority' ? this.priorityRanking(this) : null;
       const showPriority=this.enabled && (this.priorityRequired || sort==='priority');
       const matches=this.enabled ? rows.filter(species=>this.matches(species)) : [...rows];
@@ -107,7 +108,7 @@
       return this[key].join(key==='abilities' ? ' or ' : ', ') || 'Any';
     }
     sectionActive(key) {
-      return key==='sort' ? this.sort!=='usage' : key==='priority' ? this.priorityRequired || this.sort==='priority'
+      return key==='sort' ? this.sort!==defaultSort : key==='priority' ? this.priorityRequired || this.sort==='priority'
         : key==='achievements' ? Boolean(this.achievement) : this[key].length>0 || (key==='moves' && this.moveQueries.length>0);
     }
     /* One entry per filter section, for the row of filter buttons above the results grid. */
@@ -261,7 +262,7 @@
       this.panel.querySelectorAll('[data-remove-filter]').forEach(button=>button.onclick=()=>{const key=button.dataset.removeFilter;this.change(key,this[key].filter((_,i)=>i!==Number(button.dataset.index)));this.changed();});
       this.panel.querySelectorAll('[data-filter-type]').forEach(button=>button.onclick=()=>{const key=button.dataset.filterType,name=button.dataset.type;this.change(key,this[key].includes(name) ? this[key].filter(value=>value!==name) : [...this[key],name]);this.changed();});
       this.panel.querySelectorAll('[data-filter-sort]').forEach(button=>button.onclick=()=>{if(this.canChange('sort',button.dataset.filterSort))this.sort=button.dataset.filterSort;this.changed();});
-      this.panel.querySelectorAll('[data-priority-key]').forEach(button=>button.onclick=()=>{const key=button.dataset.priorityKey,value=JSON.parse(button.dataset.priorityValue);if(this.canChange(key,value)){this[key]=value;if(key==='priorityRequired' && !value && this.sort==='priority')this.sort='usage';if(key!=='priorityRequired')this.priorityRequired=true;}this.changed();});
+      this.panel.querySelectorAll('[data-priority-key]').forEach(button=>button.onclick=()=>{const key=button.dataset.priorityKey,value=JSON.parse(button.dataset.priorityValue);if(this.canChange(key,value)){this[key]=value;if(key==='priorityRequired' && !value && this.sort==='priority')this.sort=defaultSort;if(key!=='priorityRequired')this.priorityRequired=true;}this.changed();});
       this.panel.querySelectorAll('[data-filter-achievement]').forEach(button=>button.onclick=()=>{this.achievement=button.dataset.filterAchievement;this.changed();});
       if(this.focusSection)return;
       this.panel.querySelector('[data-filter-reset]').onclick=()=>{this.reset();this.changed();};

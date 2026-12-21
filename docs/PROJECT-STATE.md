@@ -8,7 +8,7 @@ Pokémon marked in the Achievements view have the rainbow border around their pi
 
 Usage sorting names its source everywhere it can be chosen. **Usage (Champions)** is the rank in championsbattledata.com's battle data, already refreshed nightly with the roster; **Usage (Smogon)** is the monthly Showdown ladder figure. The picker defaults to Champions and shows `#rank Champions`; choosing Smogon restores `#rank · percent` and counts as an active filter. The Achievements view offers Pokédex, Usage (Champions) — the owner's sheet measure —, Usage (Smogon) and Alphabetical. Its Smogon measure is the sum of the usage percentages of a Pokémon's distinct usage records. Reason for the split: Smogon's latest month can predate a regulation, so newly legal Pokémon have no Smogon record while Champions already ranks them.
 
-Not changed: the Battle View opponent search is still ordered by Smogon percentage and has no sort control; the Top N cutoff still uses the Champions rank. Tests: `tests/test_achievement_picker.py`, additions in `tests/test_achievements.py`, and updated grid tests in `tests/test_pokemon_filters.py` and `tests/test_priority_filters.py`. The team picker appears in tutorial pictures, so all five need review at the pre-publish refresh.
+Not changed: the Battle View opponent search is still ordered by Smogon percentage and has no sort control; the Top N cutoff still uses the Champions rank. Tests: `tests/test_achievement_picker.py`, additions in `tests/test_achievements.py`, and updated grid tests in `tests/test_pokemon_filters.py` and `tests/test_priority_filters.py`. All five tutorial pictures were regenerated with `scripts/capture_tutorial.py` on December 21, 2026 and inspected; captions and alternative text still match.
 
 ## Achievements View — Local, December 21, 2026
 
@@ -16,7 +16,7 @@ A trophy button beside Battle View and Team Builder opens an achievements view f
 
 Usage sort needs one measure per Pokémon, while usage is reported per form. Following the owner's reference sheet, a form ranked `r` among `N` ranked forms in the selected format has expected share `(1/r + … + 1/N) / N`, and a Pokémon's measure is the sum over its separately ranked forms. A Mega shares its base form's usage record and is counted once. Pokémon without reported usage sort last, in Pokédex order. Logic is in `components/achievements.js`; `tests/test_achievements.py` checks the sheet's figures, grouping, sorting, persistence and files.
 
-Not verified: the border is a seven-colour gradient, not a copy of the game's artwork, because no reference image was available. This UI change is local. The header appears in every tutorial picture, so all five need refreshing at the pre-publish review.
+Not verified: the border is a seven-colour gradient, not a copy of the game's artwork, because no reference image was available. The tutorial pictures were refreshed after this change (see the entry above).
 
 ## Engine From Upstream Source — Local, December 21, 2026
 

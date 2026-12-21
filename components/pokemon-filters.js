@@ -1,6 +1,6 @@
 /* Pokémon-picker constraints; type resistance uses the net defensive typing. */
 (() => {
-  const sortLabels={usage:'Usage Ranking',dex:'Pokédex Number',priority:'Priority Strength',hp:'HP',atk:'Attack',def:'Defense',spa:'Sp. Atk',spd:'Sp. Def',spe:'Speed'};
+  const sortLabels={usage:'Usage (Smogon)',champions:'Usage (Champions)',dex:'Pokédex Number',priority:'Priority Strength',hp:'HP',atk:'Attack',def:'Defense',spa:'Sp. Atk',spd:'Sp. Def',spe:'Speed'};
   const achievementLabels={'':'Any','hide':'Hide 100-win Pokémon','only':'Only 100-win Pokémon'};
   class PokemonFilters {
     constructor({catalog,generation,usage,dexNumber,moveMeta,bindPicker,moveMarkup,abilityMarkup,onApply,onDismiss=()=>{},shouldFloat=()=>false,priorityChoices=()=>[],priorityRanking=()=>null,usageData=()=>null,achieved=()=>false,onChange=()=>{}}) {
@@ -81,9 +81,9 @@
       const ranking=sort==='priority' ? this.priorityRanking(this) : null;
       const showPriority=this.enabled && (this.priorityRequired || sort==='priority');
       const matches=this.enabled ? rows.filter(species=>this.matches(species)) : [...rows];
-      const score=sort==='usage' ? species=>this.usage(species)?.rank : sort==='dex' ? this.dexNumber
+      const score=sort==='usage' ? species=>this.usage(species)?.rank : sort==='champions' ? species=>this.usageData(species)?.rank : sort==='dex' ? this.dexNumber
         : sort==='priority' ? species=>ranking?.get(species.id)?.score : species=>this.base(species,sort);
-      const ascending=sort==='usage' || sort==='dex';
+      const ascending=sort==='usage' || sort==='champions' || sort==='dex';
       return matches.map(species=>({...species,satisfyingSet:this.requiresMoves ? this.satisfyingSet(species) : null,pickerSort:sort,
         priorityBest:ranking?.get(species.id),priorityPending:sort==='priority' && !ranking,
         priorityOptions:showPriority ? this.priorityChoices(species,this) : null,pickerSortValue:score(species)}))

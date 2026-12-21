@@ -1325,9 +1325,10 @@ function buildTeamSearchResults(query) {
 }
 function pokemonChoiceRanking(species) {
   if(species.pickerSort==='dex') return species.pickerSortValue===undefined ? 'Dex number unavailable' : `#${String(species.pickerSortValue).padStart(4,'0')}`;
-  const sortValue=species.pickerSort==='priority' ? (Number.isFinite(species.pickerSortValue) ? `${species.pickerSortValue.toFixed(1)}% avg HP` : species.priorityPending ? 'Ranking…' : 'Unavailable') : species.pickerSort && species.pickerSort!=='usage' ? `${statLabels[species.pickerSort]} ${species.pickerSortValue}` : '';
+  const sortValue=species.pickerSort==='priority' ? (Number.isFinite(species.pickerSortValue) ? `${species.pickerSortValue.toFixed(1)}% avg HP` : species.priorityPending ? 'Ranking…' : 'Unavailable') : species.pickerSort && species.pickerSort!=='usage' && species.pickerSort!=='champions' ? `${statLabels[species.pickerSort]} ${species.pickerSortValue}` : '';
   if(species.savedBuild) return species.pickerSort==='priority' ? 'Saved build' : sortValue || 'Saved build';
   if(sortValue) return sortValue;
+  if(species.pickerSort==='champions') return species.pickerSortValue ? `#${species.pickerSortValue} Champions` : 'Champions rank unavailable';
   const usage=pokemonUsageReference(species);
   if(!usage) return 'Usage unavailable';
   return `${species.pickerSort==='usage' && usage.rank ? '#'+usage.rank+' · ' : ''}${usage.percent.toFixed(2)}%`;
@@ -1566,7 +1567,7 @@ function updateUsagePicker(picker=activeUsagePicker) {
   const layoutControls=grid ? `${pokemonFilters.active ? '<button type="button" class="mini-button" data-picker-control="reset-filters">Reset Filters</button>' : ''}${layoutButton('stats','Show Base Stats',picker.layout==='stats')}<button type="button" class="mini-button picker-grid-close" data-picker-control="list" aria-label="Close">×</button>`
     : canGrid ? layoutButton('compact','Grid') : '';
   const count=grid ? `<strong>${items.filter(item=>!item.savedBuild).length} matching Pokémon</strong>` : '';
-  const source=rankingHint || picker.hint || `${state.format} · ${snapshot?.month || ''} Showdown usage`;
+  const source=rankingHint || picker.hint || (pokemonFilters?.enabled && pokemonFilters.sort==='champions' ? `${state.format} · Champions battle data ranking` : `${state.format} · ${snapshot?.month || ''} Showdown usage`);
   const markup=grid ? item=>pokemonGridChoiceMarkup(item,picker.layout==='stats') : picker.markup;
   const optionClass=kind==='pokemon' ? 'search-item' : kind==='ability' ? 'ability-choice' : kind==='item' ? 'item-choice' : 'move-choice';
   const choices=items.length ? items.map((item,index)=>`${item.savedBuild && !items[index-1]?.savedBuild ? '<div class="choice-source saved-build-divider">Saved builds · per team</div>' : ''}<div role="option" aria-selected="${index===cursor}" id="${usageChoiceId(picker,index)}" data-choice-index="${index}" class="${optionClass} usage-choice ${index===cursor ? 'active' : ''}${pokemonFilters && achievements.achieved.has(pokedexNumber(item)) ? ' achieved' : ''}">${markup(item)}</div>`).join('') : '<div class="empty-state">No matching choices.</div>';
@@ -2896,7 +2897,7 @@ function loadAchievements() {
   try {saved=JSON.parse(localStorage.getItem(ACHIEVEMENTS_KEY) || 'null');} catch {}
   const known=new Set(achievementEntries.map(entry=>entry.number));
   return {achieved:new Set((Array.isArray(saved?.achieved) ? saved.achieved : []).filter(number=>known.has(number))),
-    sort:['usage','name'].includes(saved?.sort) ? saved.sort : 'dex',showAchieved:saved?.showAchieved!==false,showUnachieved:saved?.showUnachieved!==false};
+    sort:['usage','smogon','name'].includes(saved?.sort) ? saved.sort : 'dex',showAchieved:saved?.showAchieved!==false,showUnachieved:saved?.showUnachieved!==false};
 }
 const achievements=loadAchievements();
 function saveAchievements() {
@@ -2915,13 +2916,14 @@ function renderAchievements() {
   document.getElementById('achievementSort').value=achievements.sort;
   document.getElementById('achievementShowAchieved').checked=achievements.showAchieved;
   document.getElementById('achievementShowUnachieved').checked=achievements.showUnachieved;
-  const measures=Achievements.usage(achievementEntries,state.format);
+  const smogon=achievements.sort==='smogon';
+  const measures=smogon ? Achievements.percentUsage(achievementEntries,pokemonUsageReference) : Achievements.usage(achievementEntries,state.format);
   document.getElementById('achievementCount').textContent=`${achievements.achieved.size} / ${achievementEntries.length} achieved`;
   const shown=Achievements.sorted(achievementEntries,achievements.sort,measures).filter(entry=>
     achievements.achieved.has(entry.number) ? achievements.showAchieved : achievements.showUnachieved);
   document.getElementById('achievementGrid').innerHTML=shown.map(entry=>{
     const done=achievements.achieved.has(entry.number),measure=measures.get(entry.number);
-    const usage=measure?.share==null ? `no ${state.format} usage reported` : `${(measure.share*100).toFixed(2)}% estimated ${state.format} share`;
+    const usage=measure?.share==null ? `no ${state.format} ${smogon ? 'Smogon' : 'Champions'} usage reported` : `${(measure.share*100).toFixed(2)}% ${smogon ? 'Smogon' : 'estimated Champions'} ${state.format} ${smogon ? 'usage' : 'share'}`;
     return `<button type="button" class="achievement-tile${done ? ' achieved' : ''}" data-achievement="${entry.number}" aria-pressed="${done}"
       aria-label="${escapeHtml(entry.name)}${done ? ', 100 wins achieved' : ''}" data-quick-tooltip="${escapeHtml(`${entry.name} · #${entry.number} · ${usage}`)}">
       <img src="${escapeHtml(getPokemonImage(entry.icon.name))}" alt="" loading="lazy" /></button>`;
@@ -3324,7 +3326,7 @@ function bindStaticControls() {
     if(tile) toggleAchievement(Number(tile.dataset.achievement));
   });
   document.getElementById('achievementSort').addEventListener('change', event => {
-    achievements.sort=['usage','name'].includes(event.target.value) ? event.target.value : 'dex';saveAchievements();renderAchievements();
+    achievements.sort=['usage','smogon','name'].includes(event.target.value) ? event.target.value : 'dex';saveAchievements();renderAchievements();
   });
   for(const [id,field] of [['achievementShowAchieved','showAchieved'],['achievementShowUnachieved','showUnachieved']]) {
     document.getElementById(id).addEventListener('change', event => {achievements[field]=event.target.checked;saveAchievements();renderAchievements();});

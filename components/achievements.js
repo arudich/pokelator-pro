@@ -54,7 +54,7 @@
   function sorted(entries,order,measures) {
     const list=[...entries];
     if(order==='name') return list.sort((a,b)=>a.name.localeCompare(b.name) || a.number-b.number);
-    if(order!=='usage') return list.sort((a,b)=>a.number-b.number);
+    if(order!=='usage' && order!=='smogon') return list.sort((a,b)=>a.number-b.number);
     const value=entry=>measures.get(entry.number)?.share;
     return list.sort((a,b)=>(value(b) ?? -1)-(value(a) ?? -1) || a.number-b.number);
   }
@@ -80,5 +80,13 @@
     return {achieved:result,unknown};
   }
 
-  window.Achievements={share,species,usage,sorted,pack,parse};
+  // With published usage percentages, a Pokémon's measure is the sum over
+  // its forms' distinct usage records; a record shared by forms counts once.
+  function percentUsage(entries,reference) {
+    return new Map(entries.map(entry=>{
+      const records=new Set(entry.forms.map(reference).filter(record=>Number.isFinite(record?.percent)));
+      return [entry.number,{share:records.size ? [...records].reduce((sum,record)=>sum+record.percent,0)/100 : null}];
+    }));
+  }
+  window.Achievements={share,species,usage,percentUsage,sorted,pack,parse};
 })();

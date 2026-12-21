@@ -1,3 +1,37 @@
+## Team Picker Grid, Achievement Filter And Usage Sources — Branch, December 21, 2026
+
+The Add Pokémon row is now input, Filters, Add, Grid. **Grid** opens the grid of every Pokémon directly, without an active filter, and closes it again; the Add Pokémon drop-down no longer has its own Grid button (the drop-down for changing a team member's species keeps it, because that field has no button beside it). Changing view closes the grid and any open filter popup.
+
+Above the grid is a centred row of filter buttons: Moves, Ability, Type, Resists, STAB into, Priority, Sort and a trophy. Each opens a popup holding that one filter section, and every change is applied to the grid at once; there is no Show Pokémon step there. **Reset Filters** appears left of **Show Base Stats** while a filter is active. The Filters menu beside the input is unchanged apart from a new Achievements section.
+
+Pokémon marked in the Achievements view have the rainbow border around their picture in the picker list and grid; all forms of a marked Pokémon are marked. The trophy filter has three modes, cycled by clicking: off, hide marked Pokémon (trophy struck through), and only marked Pokémon. A mode that would leave no Pokémon is skipped.
+
+Usage sorting names its source everywhere it can be chosen. **Usage (Champions)** is the rank in championsbattledata.com's battle data, already refreshed nightly with the roster; **Usage (Smogon)** is the monthly Showdown ladder figure. The picker defaults to Champions and shows `#rank Champions`; choosing Smogon restores `#rank · percent` and counts as an active filter. The Achievements view offers Pokédex, Usage (Champions) — the owner's sheet measure —, Usage (Smogon) and Alphabetical. Its Smogon measure is the sum of the usage percentages of a Pokémon's distinct usage records. Reason for the split: Smogon's latest month can predate a regulation, so newly legal Pokémon have no Smogon record while Champions already ranks them.
+
+Not changed: the Battle View opponent search is still ordered by Smogon percentage and has no sort control; the Top N cutoff still uses the Champions rank. Tests: `tests/test_achievement_picker.py`, additions in `tests/test_achievements.py`, and updated grid tests in `tests/test_pokemon_filters.py` and `tests/test_priority_filters.py`. All five tutorial pictures were regenerated with `scripts/capture_tutorial.py` on December 21, 2026 and inspected; captions and alternative text still match.
+
+## Achievements View — Local, December 21, 2026
+
+A trophy button beside Battle View and Team Builder opens an achievements view for the in-game 100-win mark. It lists each Pokémon once, whatever its forms or Megas, as an image box; clicking a box toggles a rainbow border. Sort by National Pokédex number (default) or usage, and display achieved and not-achieved Pokémon independently. Marks and display options save under `pokelator-pro-achievements-v1`; Export writes `pokelator-achievements.json` listing every Pokémon by name with `true`/`false`, and Import applies such a file, ignoring unknown names.
+
+Usage sort needs one measure per Pokémon, while usage is reported per form. Following the owner's reference sheet, a form ranked `r` among `N` ranked forms in the selected format has expected share `(1/r + … + 1/N) / N`, and a Pokémon's measure is the sum over its separately ranked forms. A Mega shares its base form's usage record and is counted once. Pokémon without reported usage sort last, in Pokédex order. Logic is in `components/achievements.js`; `tests/test_achievements.py` checks the sheet's figures, grouping, sorting, persistence and files.
+
+Not verified: the border is a seven-colour gradient, not a copy of the game's artwork, because no reference image was available. The tutorial pictures were refreshed after this change (see the entry above).
+
+## Engine From Upstream Source — Local, December 21, 2026
+
+The Regulation M-D additions were missing because the refresh installed the npm release of `@smogon/calc`. Release 0.12.0 (September 18) predates Smogon's December 4 "Support Champions M-D" commit, so the updater correctly held 28 source forms as unsupported. Smogon's own calculator site is served from source and already had them.
+
+`scripts/refresh_site_data.py` now builds the engine from the newest `smogon/damage-calc` `master` commit (`config/refresh.json`: `engineRepository`, `engineBranch`). It fetches that single commit with Git, checks package name and MIT license, installs upstream's locked build dependencies with install scripts disabled, compiles and bundles. `vendor/engine.json` records `version` as `<package version>+<short commit>` plus the full commit; the npm `integrity`/`sha256` fields are gone. `@pkmn/dex` still comes from npm. The Mega Fire Boost patch applies unchanged.
+
+Held forms now carry a `reason`. `form-id-unmatched` marks a form whose species the engine supports under a form name no source form uses, with those engine names in `engineCandidates`; the refresh log and health report list them. The source's `Mega Tatsugiri` ID is corrected to the calculator's `Tatsugiri-Curly-Mega` in `scripts/build_roster.py`.
+
+Adding 28 forms also exposed three tests that assumed a named Pokémon kept its usage under the shifted meta: the fixture removed usage by roster position, so new entries reshuffled the affected forms. The fixture now selects by ID and those tests use frozen usage.
+
+Validation: a local refresh built commit `91e207f`, produced 376 selectable forms and held none. All 28 additions were found by search, calculated in both directions, and survived save and reload. The suite passed with current and shifted usage on the candidate, and shifted usage on the published snapshot, apart from `test_move_picker_controls_and_zero_result_guard`, which fails identically without these changes on the local Chromium 158 (CI pins another browser). Refreshed `data/` and `vendor/` files are not committed here; the nightly job publishes them after merge.
+
+Trade-off: `master` moves daily, so an upstream change that alters a regression value blocks the nightly publication until reviewed, as an npm release did before but more often. The previous snapshot stays live meanwhile.
+
 ## Release — Voice and Form Controls, November 24, 2026
 
 Owner approved publication of the local batch. Release includes opponent voice entry and Firefox setup help, duplicate opponent reuse, unified Aegislash/stance toggles, base-form Mega Stone choices, weather-driven Castform, and the simplified offense ceiling. Voice Lab and promo rendering sources are retained for development; the public bundle excludes debug pages and generated marketing output. All five tutorial pictures were regenerated and visually reviewed, and image cache version/captions updated. The 347-case release run found one obsolete default-Mega summary assertion, corrected and verified separately; shifted-meta checks of the added voice/form features exposed and corrected usage-dependent tests and a real-clock boundary race. Node, snapshot/integrity, packaging, tutorial and affected regression checks passed.

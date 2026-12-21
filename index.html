@@ -6,7 +6,7 @@
     <title>Pokelator Pro</title>
     <link rel="icon" type="image/png" sizes="64x64" href="assets/branding/favicon.png?v=20261121-math-icon" />
     <link rel="apple-touch-icon" sizes="180x180" href="assets/branding/apple-touch-icon.png?v=20261121-math-icon" />
-    <link rel="stylesheet" href="styles.css?v=20261128-dark-item-hovers" />
+    <link rel="stylesheet" href="styles.css?v=20261221-achievement-filter" />
   </head>
   <body>
     <div class="app-shell">
@@ -28,6 +28,9 @@
         <nav class="header-actions" aria-label="navigation">
           <button id="battleViewButton" class="primary-button active" aria-pressed="true">Battle View</button>
           <button id="teamBuilderButton" class="secondary-button" aria-pressed="false">Team Builder</button>
+          <button id="achievementsButton" class="secondary-button trophy-button" aria-pressed="false" aria-label="Achievements" title="Achievements: Pokémon with 100 wins">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M12 14v4"/><path d="M8 20h8"/><path d="M9.5 18h5"/></svg>
+          </button>
         </nav>
       </header>
 
@@ -57,13 +60,32 @@
           <form id="teamAddForm" class="search-box">
             <label class="field-label" for="teamPokemonInput">Add Pokémon <span id="teamCount"></span></label>
             <div class="team-add-row"><input id="teamPokemonInput" type="text" list="speciesList" placeholder="Choose a Pokémon" autocomplete="off" required />
-              <button id="addTeamButton" type="submit" class="mini-button">Add</button></div>
+              <button id="addTeamButton" type="submit" class="mini-button">Add</button>
+              <button id="teamGridButton" type="button" class="mini-button" aria-label="Show Pokémon grid">Grid</button></div>
             <p id="teamAddStatus" class="status-note" role="status" hidden></p>
           </form>
           <div id="ourTeamList" class="team-list"></div>
           <p id="storageStatus" class="status-note" role="status">Teams save automatically on edit</p>
           <a href="/privacy.html" class="status-note">Privacy</a>
         </aside>
+
+        <section id="achievementsPanel" class="panel achievements-panel" hidden>
+          <div class="panel-header achievements-heading">
+            <h2>Achievements</h2>
+            <span id="achievementCount" class="achievement-count"></span>
+          </div>
+          <p class="status-note">Click a Pokémon once you have 100 wins with it. Each Pokémon appears once, whatever its forms.</p>
+          <div class="achievement-controls">
+            <label>Sort By<select id="achievementSort"><option value="dex">Pokédex</option><option value="usage">Usage (Champions)</option><option value="smogon">Usage (Smogon)</option><option value="name">Alphabetical</option></select></label>
+            <label><input id="achievementShowAchieved" type="checkbox" checked /> Display achieved</label>
+            <label><input id="achievementShowUnachieved" type="checkbox" checked /> Display not achieved</label>
+            <button id="achievementExportButton" type="button" class="mini-button">Export</button>
+            <button id="achievementImportButton" type="button" class="mini-button">Import</button>
+            <input id="achievementImportInput" type="file" accept="application/json,.json" hidden />
+          </div>
+          <p id="achievementStatus" class="status-note" role="status" hidden></p>
+          <div id="achievementGrid" class="achievement-grid" role="group" aria-label="Pokémon achievements"></div>
+        </section>
 
         <section id="teamBuilderPanel" class="panel builder-panel" hidden>
           <div class="panel-header builder-heading"><div class="builder-title-group"><h2 id="builderPanelTitle">Speed Tiers</h2><button type="button" class="view-info-button" aria-label="Hover for information" data-quick-tooltip="Hover over Pokémon, percentages, and controls for matchup details and explanations."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg></button></div>
@@ -265,10 +287,11 @@
     <script src="data/balance-moves.js?v=20261202-champions"></script>
     <script src="components/move-summary.js?v=20261121-move-archetypes"></script>
     <script src="components/reference-sets.js?v=20261124-tier-selection"></script>
+    <script src="components/achievements.js?v=20261221-achievements"></script>
     <script src="components/priority-moves.js?v=20261123-distinct-moves"></script>
     <script src="components/move-filters.js?v=20261128-grid-stab"></script>
     <script src="components/satisfying-moves.js?v=20261128-grid-stab"></script>
-    <script src="components/pokemon-filters.js?v=20261128-dex-sort"></script>
+    <script src="components/pokemon-filters.js?v=20261221-achievement-filter"></script>
     <script src="multi-hit.js?v=20261123-battle-assume-hits"></script>
     <script src="battle.js?v=20261202-champions"></script>
     <script src="offense.js?v=20261123-priority"></script>
@@ -278,7 +301,7 @@
     <script src="analytics.js?v=20261120-health-reports"></script>
     <script src="components/opponent-voice.js?v=20261124-space-tap-hold"></script>
     <div id="pokemonGridResults" class="search-results usage-choice-popup pokemon-grid-popup" aria-label="Pokémon results grid" popover="manual"></div>
-    <script src="app.js?v=20261202-champions"></script>
+    <script src="app.js?v=20261221-achievement-filter"></script>
     <script src="components/tutorial.js?v=20261202-champions"></script>
     <script src="components/quick-tooltips.js?v=20261128-half-second-hover"></script>
   </body>

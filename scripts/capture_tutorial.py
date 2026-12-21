@@ -142,10 +142,9 @@ def capture_filtering_picture(page,context):
     page.locator('#teamPokemonInputFilters [data-filter-apply]').click()
     # Use the real narrow grid layout so its cards and toolbar remain readable in the picture.
     page.set_viewport_size({'width':720,'height':900})
-    page.locator('#teamPokemonInput').click()
-    page.locator('#searchResults').get_by_role('button',name='Grid',exact=True).click()
+    page.locator('#teamGridButton').click()
     grid=page.locator('#pokemonGridResults')
-    grid.get_by_role('button',name='Base stats',exact=True).click()
+    grid.get_by_role('button',name='Show Base Stats',exact=True).click()
     grid.locator('.search-item').first.wait_for()
     box=grid.bounding_box()
     row_ends=grid.locator('.search-item').evaluate_all("cards=>[...new Set(cards.map(card=>card.getBoundingClientRect().bottom))].sort((a,b)=>a-b)")

@@ -12,7 +12,7 @@ sys.path.insert(0,str(ROOT/'scripts'))
 from refresh_meta_usage import snapshot,parse_usage
 from validate_site_data import payload,validate
 from build_roster import build, verify_usage_summary
-from refresh_site_data import defer_unsupported_forms
+from refresh_site_data import defer_unsupported_forms,engine_commit,verify_engine_source
 
 INDEX=''.join(f'<a href="{name}-1630.txt">' for name in ['gen9championsbssregmc','gen9championsvgc2026regmc'])
 TABLE=('Total battles: 1000\n'+''.join(f' | {i} | Species{i} | 0.5% | 10 |\n' for i in range(1,101))).encode()
@@ -71,9 +71,67 @@ class RefreshSafetyTests(unittest.TestCase):
     def test_new_source_forms_wait_for_calculator_support(self):
         roster={'pokemon':[{'id':'Aegislash','name':'Aegislash','abilities':['Stance Change']},
                            {'id':'New-Form','name':'New Form','abilities':['No Ability']}]}
-        defer_unsupported_forms(roster,{'aegislashshield'})
+        defer_unsupported_forms(roster,[{'id':'aegislashshield','name':'Aegislash-Shield','baseSpecies':'Aegislash'}])
         self.assertEqual([form['id'] for form in roster['pokemon']],['Aegislash'])
-        self.assertEqual([form['id'] for form in roster['deferredForms']],['New-Form'])
+        self.assertEqual(roster['deferredForms'],[{'id':'New-Form','name':'New Form','abilities':['No Ability'],
+                                                   'reason':'species-unsupported'}])
+
+    def test_held_forms_of_supported_species_are_flagged_as_naming_mismatches(self):
+        engine=[{'id':'tatsugiri','name':'Tatsugiri'},
+                {'id':'tatsugiricurlymega','name':'Tatsugiri-Curly-Mega','baseSpecies':'Tatsugiri'},
+                {'id':'tatsugiridroopy','name':'Tatsugiri-Droopy','baseSpecies':'Tatsugiri'},
+                {'id':'heatran','name':'Heatran'}]
+        form=lambda id,name:{'id':id,'name':name,'abilities':['No Ability']}
+        roster={'pokemon':[form('Tatsugiri','Tatsugiri'),form('Mega Tatsugiri','Mega Tatsugiri'),
+                           form('Heatran','Heatran'),form('Heatran-Mega','Mega Heatran'),
+                           form('Latias-Mega','Mega Latias'),form('Porygon-Z','Porygon-Z')]}
+        defer_unsupported_forms(roster,engine)
+        self.assertEqual([form['id'] for form in roster['pokemon']],['Tatsugiri','Heatran'])
+        held={form['id']:form for form in roster['deferredForms']}
+        self.assertEqual(held['Mega Tatsugiri']['reason'],'form-id-unmatched')
+        self.assertEqual(held['Mega Tatsugiri']['engineCandidates'],['Tatsugiri-Curly-Mega','Tatsugiri-Droopy'])
+        # A known species with no spare engine form is simply awaiting support.
+        self.assertEqual(held['Heatran-Mega']['reason'],'form-unsupported')
+        for id in ['Latias-Mega','Porygon-Z']:self.assertEqual(held[id]['reason'],'species-unsupported')
+        for id in ['Heatran-Mega','Latias-Mega','Porygon-Z']:self.assertNotIn('engineCandidates',held[id])
+
+    def test_source_mega_tatsugiri_uses_the_calculator_id(self):
+        base={'saved_name':'Tatsugiri','showdown_name':'Tatsugiri','form_kind':'Base','hp':143,'attack':70,'defense':80,
+              'sp_attack':140,'sp_defense':115,'speed':102,'image_path':'pokemon_champions_assets/pokemon/Tatsugiri.png',
+              'types':['Dragon','Water'],'abilities':'Commander|Storm Drain'}
+        mega=dict(base,saved_name='Mega Tatsugiri',showdown_name='Mega Tatsugiri',form_kind='Mega',abilities='Special Order',
+                  image_path='pokemon_champions_assets/pokemon/Mega Tatsugiri.png')
+        records=[{'showdownName':name,'summary':{'forms':[base,mega]},'learnableMoveNames':[move]}
+                 for name,move in [('Tatsugiri-Droopy','Surf'),('Tatsugiri','Draco Meteor'),('Tatsugiri-Stretchy','Surf')]]
+        roster={form['name']:form for form in build({'pokemon':records,'generatedAt':'fixture'})['pokemon']}
+        self.assertEqual(set(roster),{'Tatsugiri','Mega Tatsugiri'})
+        self.assertEqual((roster['Mega Tatsugiri']['id'],roster['Mega Tatsugiri']['isMega']),('Tatsugiri-Curly-Mega',True))
+        # Both forms take their moves from the default Tatsugiri record.
+        self.assertEqual([roster[name]['learnset'] for name in ('Tatsugiri','Mega Tatsugiri')],[['Draco Meteor']]*2)
+
+    def test_engine_source_is_one_exact_commit_of_the_expected_mit_package(self):
+        repository='https://github.com/smogon/damage-calc';commit='0123456789abcdef'*2+'01234567'
+        listing=lambda text:lambda command,**options:text
+        self.assertEqual(engine_commit(repository,'master',listing(commit+'\trefs/heads/master\n')),commit)
+        for text in ['',commit[:39]+'\trefs/heads/master\n',commit+'\trefs/heads/other\n',
+                     commit+'\trefs/heads/master\n'+commit+'\trefs/heads/master\n']:
+            with self.subTest(text=text),self.assertRaisesRegex(ValueError,'commit unavailable'):
+                engine_commit(repository,'master',listing(text))
+        for bad in ['http://github.com/smogon/damage-calc','https://example.com/smogon/damage-calc',repository+'/tree/x']:
+            with self.subTest(repository=bad),self.assertRaisesRegex(ValueError,'repository or branch'):
+                engine_commit(bad,'master',listing(''))
+        with self.assertRaisesRegex(ValueError,'repository or branch'):engine_commit(repository,'--upload-pack=x',listing(''))
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);(root/'calc').mkdir();(root/'LICENSE').write_text('The MIT License (MIT)')
+            package={'name':'@smogon/calc','license':'MIT','version':'0.12.0'}
+            write=lambda **changes:(root/'calc/package.json').write_text(json.dumps({**package,**changes}))
+            write();self.assertEqual(verify_engine_source(root,'@smogon/calc'),'0.12.0')
+            for changes in [{'name':'other'},{'license':'GPL-3.0'},{'version':'0.12.0-beta'}]:
+                write(**changes)
+                with self.subTest(changes=changes),self.assertRaisesRegex(ValueError,'package or license'):
+                    verify_engine_source(root,'@smogon/calc')
+            write();(root/'LICENSE').write_text('All rights reserved')
+            with self.assertRaisesRegex(ValueError,'source license'):verify_engine_source(root,'@smogon/calc')
 
     def test_csv_percentage_loss_is_rejected_even_when_rows_and_ranks_are_intact(self):
         fixture=ROOT/'tests/fixtures/furfrou-usage.csv'

@@ -1499,3 +1499,46 @@ a { color: var(--accent); }
 .firefox-voice-help p { margin: 5px 0; }
 .firefox-voice-help code { font-size: inherit; overflow-wrap: anywhere; }
 .firefox-voice-help details { margin: 6px 0; }
+
+/* Achievements: one box per Pokémon; a rainbow border marks 100 wins. */
+.trophy-button { display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; }
+.layout[data-view="achievements"] { grid-template-columns: minmax(0, 1fr); }
+.achievements-panel { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.achievements-heading { align-items: baseline; }
+.achievement-count { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.achievement-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: .85rem; }
+.achievement-controls label { display: inline-flex; align-items: center; gap: 6px; }
+.achievement-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; overflow-y: auto; padding: 4px; }
+.achievement-grid .empty-state { grid-column: 1 / -1; }
+.achievement-tile {
+  aspect-ratio: 1; padding: 4px; border: 3px solid var(--soft-border); border-radius: 12px;
+  background: var(--panel-alt); cursor: pointer; display: grid; place-items: center;
+}
+.achievement-tile img { width: 100%; height: 100%; object-fit: contain; }
+.achievement-tile:hover { border-color: var(--accent); }
+.achievement-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.achievement-tile.achieved {
+  border-color: transparent;
+  background: linear-gradient(var(--panel-alt), var(--panel-alt)) padding-box,
+    linear-gradient(135deg, #ff4d4d, #ff9f40, #ffe74d, #4ddc7a, #4dc3ff, #8a6bff, #ff5fd2) border-box;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.18);
+}
+
+/* Achieved Pokémon in the team picker, and the filter row above its grid. */
+:is(#searchResults, #pokemonGridResults) .search-item.achieved .search-item-image {
+  box-sizing: border-box; border: 2px solid transparent;
+  background: linear-gradient(var(--panel-alt), var(--panel-alt)) padding-box,
+    linear-gradient(135deg, #ff4d4d, #ff9f40, #ffe74d, #4ddc7a, #4dc3ff, #8a6bff, #ff5fd2) border-box;
+}
+.picker-filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: 1 0 100%; }
+.picker-filter-bar .mini-button { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: .7rem; padding: 4px 8px; }
+.picker-filter-bar .mini-button > span { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; }
+.picker-filter-bar [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--panel-soft); }
+.picker-filter-bar [data-achievement-mode] { position: relative; padding: 3px 7px; }
+.picker-filter-bar [data-achievement-mode="hide"]::after {
+  content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px;
+  background: currentColor; transform: rotate(-35deg); border-radius: 1px;
+}
+.pokemon-filter-panel[data-focus] .filter-section { border-top: 0; }
+.pokemon-filter-panel[data-focus] .filter-section > summary { display: none; }
+.pokemon-filter-panel[data-focus] .filter-section-body { padding-bottom: 2px; }

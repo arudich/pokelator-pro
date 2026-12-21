@@ -51,11 +51,11 @@ The schedule is **06:23 UTC**, approximately 1:23 a.m. New York standard time / 
 
 1. Download the current Champions roster and both formats' complete usage CSVs.
 2. Find the newest published complete Singles/Doubles Champions regulation pair in Smogon's monthly archive. Monthly data remains monthly; checking nightly cannot create unavailable statistics. Source month and exact regulation identifiers remain in the data.
-3. Download the latest stable published `@smogon/calc` and `@pkmn/dex` releases. Verify npm SHA-512 integrity, retain their version/hash information, and rebuild supplemental move effects using Pokémon Showdown’s Champions-specific move overrides (including accuracy, PP and secondary effects). Refresh ability/item descriptions and item sprite paths too.
+3. Build the calculator from the newest commit of Smogon's [`damage-calc`](https://github.com/smogon/damage-calc) `master` branch — the code Smogon's own calculator site serves. npm releases of `@smogon/calc` are published only occasionally: 0.12.0 (September 2026) still lacked the Regulation M-D Pokémon weeks after the source supported them. The refresh fetches that one commit with Git, which verifies its contents against the commit hash, checks the package name and MIT license, installs upstream's locked build dependencies without running their install scripts, and records the commit in `vendor/engine.json`. Download the latest stable published `@pkmn/dex` release, verify its npm SHA-512 integrity and retain its version/hash information. Rebuild supplemental move effects using Pokémon Showdown’s Champions-specific move overrides (including accuracy, PP and secondary effects). Refresh ability/item descriptions and item sprite paths too.
 4. Validate schemas, stat budgets, source coverage and bundle checksums. Run the browser, damage, optimizer and packaging regression suite.
 5. Only after success, commit the verified `data/` and `vendor/` snapshot to main. Cloudflare deploys that push. The publishing job refuses to overwrite main if a contributor changed it during validation.
 
-The refresh cross-checks CSV formats, category entries, and top usage percentages against the source roster index. Confirmed coverage drops are recorded in the health report. Forms awaiting calculator support are recorded in the snapshot and join the selectable roster when the engine supports them.
+The refresh cross-checks CSV formats, category entries, and top usage percentages against the source roster index. Confirmed coverage drops are recorded in the health report. Forms awaiting calculator support are recorded in the snapshot and join the selectable roster when the engine supports them. Each held form records why: the engine lacks the species, lacks the form, or supports the species under a form name no source form uses. The last case usually means the source and the engine name one form differently; the refresh log and health report list those forms with the unused engine names so an ID correction can be added to `scripts/build_roster.py`.
 
 `data/refresh-status.json` records the last successful source check, roster generation time, regulation/month and exact engine/package hashes. The daily check record creates repository activity even when the source contents are unchanged, helping avoid GitHub's 60-day inactivity shutdown for scheduled public workflows. If updates fail continuously, GitHub can eventually disable the schedule; enable failure notifications for this workflow and inspect the Actions page.
 
@@ -65,7 +65,7 @@ On any download, validation or regression failure, no update is pushed, so the l
 
 Usage data and mechanics are separate. A usage refresh alone cannot update move powers or ability behavior. The engine and move metadata are refreshed separately so published upstream patch support can be adopted automatically after checks pass.
 
-This cannot guarantee same-day game-patch support: upstream packages may lag the game, and new mechanics may require adapter code. Tests also deliberately reject incompatible changes instead of silently publishing incorrect damage. Check the engine/version and workflow after December's patch lands. Do not change expected damage values merely to make an unexplained failed test pass.
+This cannot guarantee same-day game-patch support: upstream source may lag the game, and new mechanics may require adapter code. Tests also deliberately reject incompatible changes instead of silently publishing incorrect damage. Check the engine/version and workflow after December's patch lands. Do not change expected damage values merely to make an unexplained failed test pass.
 
 ## Cost and limits
 
@@ -85,7 +85,7 @@ Localhost, the production hostname, custom domains and each preview hostname hav
 python3 scripts/build_site.py
 python3 -m http.server 8000 --directory dist --bind 127.0.0.1
 
-# Refresh candidate data locally (requires Node and network access).
+# Refresh candidate data locally (requires Git, Node with npm, and network access).
 python3 scripts/refresh_site_data.py
 python3 scripts/validate_site_data.py
 python3 -m unittest discover -s tests -v

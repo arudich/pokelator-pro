@@ -2863,6 +2863,7 @@ function centerBuilderTie() {
 }
 function setView(view) {
   if(view!=='battle')opponentVoice?.cancel();
+  if(view!==state.view && gridUsagePicker) {teamPokemonFilters.close();closeUsagePicker({picker:gridUsagePicker});}
   if (view!=='builder') {cancelDefenseSearch();cancelOffenseThresholdSearch();cancelBalanceSearch();}
   state.view = view;
   saveUISettings();

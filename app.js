@@ -1551,7 +1551,7 @@ const TROPHY_ICON='<svg class="trophy-icon" viewBox="0 0 24 24" width="16" heigh
 function updateUsagePicker(picker=activeUsagePicker) {
   if(!picker) return;
   const {input,popup,items,cursor,kind,pokemonFilters}=picker;
-  const canGrid=Boolean(pokemonFilters),filtersOn=pokemonFilters?.active && pokemonFilters.enabled;
+  const canGrid=Boolean(pokemonFilters && picker.member),filtersOn=pokemonFilters?.active && pokemonFilters.enabled;
   const grid=picker===gridUsagePicker;
   const listId=grid ? 'pokemon-grid-options' : 'pokemon-picker-options';
   if(pokemonFilters) popup.removeAttribute('role');

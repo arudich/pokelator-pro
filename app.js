@@ -1546,6 +1546,7 @@ function bindUsagePicker(input,{choices,markup,choose,kind='pokemon',hint='',mov
     }
   });
 }
+const TROPHY_ICON='<svg class="trophy-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M12 14v4"/><path d="M8 20h8"/><path d="M9.5 18h5"/></svg>';
 function updateUsagePicker(picker=activeUsagePicker) {
   if(!picker) return;
   const {input,popup,items,cursor,kind,pokemonFilters}=picker;
@@ -1561,8 +1562,8 @@ function updateUsagePicker(picker=activeUsagePicker) {
   const focusedControl=popup.contains(document.activeElement) ? document.activeElement.dataset.pickerControl : undefined;
   const filterToggle=pokemonFilters?.active ? `<button type="button" class="mini-button" data-picker-filter-toggle data-picker-control="filters" aria-label="Apply Pokémon filters" aria-pressed="${pokemonFilters.enabled}">Filters ${pokemonFilters.enabled ? 'on' : 'off'}</button>` : '';
   const layoutButton=(layout,label,pressed='')=>`<button type="button" class="mini-button" data-picker-control="${layout}" ${pressed!=='' ? `aria-pressed="${pressed}"` : ''}>${label}</button>`;
-  const filterBar=grid ? `<div class="picker-filter-bar" role="group" aria-label="Pokémon filters">${pokemonFilters.chips().map(chip=>`<button type="button" class="mini-button" data-picker-control="chip-${chip.key}" data-filter-chip="${chip.key}" aria-pressed="${chip.active}" ${chip.toggle ? '' : `aria-haspopup="dialog" aria-controls="${pokemonFilters.panel.id}"`} ${chip.disabled ? 'disabled title="No matching Pokémon is marked as achieved"' : ''}>${escapeHtml(chip.title)}${chip.active && chip.summary ? `<span>${escapeHtml(chip.summary)}</span>` : ''}</button>`).join('')}${pokemonFilters.active ? '<button type="button" class="mini-button picker-filter-reset" data-picker-control="reset-filters">Reset</button>' : ''}</div>` : '';
-  const layoutControls=grid ? `${layoutButton('stats','Base stats',picker.layout==='stats')}<button type="button" class="mini-button picker-grid-close" data-picker-control="list" aria-label="Close">×</button>`
+  const filterBar=grid ? `<div class="picker-filter-bar" role="group" aria-label="Pokémon filters">${pokemonFilters.chips().map(chip=>`<button type="button" class="mini-button" data-picker-control="chip-${chip.key}" data-filter-chip="${chip.key}" aria-pressed="${chip.active}" ${chip.toggle ? '' : `aria-haspopup="dialog" aria-controls="${pokemonFilters.panel.id}"`} ${chip.toggle ? `data-achievement-mode="${chip.mode}" aria-label="${escapeHtml(chip.label)}" title="${escapeHtml(chip.label)}"` : ''}>${chip.toggle ? TROPHY_ICON : escapeHtml(chip.title)}${chip.active && chip.summary ? `<span>${escapeHtml(chip.summary)}</span>` : ''}</button>`).join('')}${pokemonFilters.active ? '<button type="button" class="mini-button picker-filter-reset" data-picker-control="reset-filters">Reset</button>' : ''}</div>` : '';
+  const layoutControls=grid ? `${layoutButton('stats','Show Base Stats',picker.layout==='stats')}<button type="button" class="mini-button picker-grid-close" data-picker-control="list" aria-label="Close">×</button>`
     : canGrid ? layoutButton('compact','Grid') : '';
   const count=grid ? `<strong>${items.filter(item=>!item.savedBuild).length} matching Pokémon</strong>` : '';
   const source=rankingHint || picker.hint || `${state.format} · ${snapshot?.month || ''} Showdown usage`;
@@ -1587,7 +1588,7 @@ function updateUsagePicker(picker=activeUsagePicker) {
       if(action==='filters') {
         pokemonFilters.setEnabled(!pokemonFilters.enabled);
         resetUsagePickerQuery(picker,picker.query);
-      } else if(action==='chip-achievements') pokemonFilters.toggleAchieved();
+      } else if(action==='chip-achievements') pokemonFilters.cycleAchievement();
       else if(action.startsWith('chip-')) pokemonFilters.openSection(control.dataset.filterChip,control);
       else if(action==='reset-filters') {pokemonFilters.close();pokemonFilters.reset();pokemonFilters.changed();}
       else changeUsagePickerLayout(picker,action==='stats' && picker.layout==='stats' ? 'compact' : action);

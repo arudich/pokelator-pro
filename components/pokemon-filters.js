@@ -1,6 +1,7 @@
 /* Pokémon-picker constraints; type resistance uses the net defensive typing. */
 (() => {
   const sortLabels={usage:'Usage Ranking',dex:'Pokédex Number',priority:'Priority Strength',hp:'HP',atk:'Attack',def:'Defense',spa:'Sp. Atk',spd:'Sp. Def',spe:'Speed'};
+  const achievementLabels={'':'Any','hide':'Hide 100-win Pokémon','only':'Only 100-win Pokémon'};
   class PokemonFilters {
     constructor({catalog,generation,usage,dexNumber,moveMeta,bindPicker,moveMarkup,abilityMarkup,onApply,onDismiss=()=>{},shouldFloat=()=>false,priorityChoices=()=>[],priorityRanking=()=>null,usageData=()=>null,achieved=()=>false,onChange=()=>{}}) {
       Object.assign(this,{catalog,generation,usage,dexNumber,moveMeta,bindPicker,moveMarkup,abilityMarkup,onApply,onDismiss,shouldFloat,priorityChoices,priorityRanking,usageData,achieved,onChange});
@@ -9,8 +10,8 @@
         typeEffectiveness:(type,target)=>this.generation.types.get(type.toLowerCase())?.effectiveness[target] ?? 1};
       this.reset();
     }
-    reset() {this.moves=[];this.moveQueries=[];this.abilities=[];this.types=[];this.resists=[];this.stabTargets=[];this.priorityRequired=false;this.priorityConditional=true;this.priorityUsage=0;this.priorityCategory='';this.priorityType='';this.sort='usage';this.achievedOnly=false;this.enabled=true;this.showAll=false;this.openSections=new Set();this.lastSection=null;}
-    get active() {return this.moves.length+this.moveQueries.length+this.abilities.length+this.types.length+this.resists.length+this.stabTargets.length>0 || this.priorityRequired || this.achievedOnly || this.sort!=='usage';}
+    reset() {this.moves=[];this.moveQueries=[];this.abilities=[];this.types=[];this.resists=[];this.stabTargets=[];this.priorityRequired=false;this.priorityConditional=true;this.priorityUsage=0;this.priorityCategory='';this.priorityType='';this.sort='usage';this.achievement='';this.enabled=true;this.showAll=false;this.openSections=new Set();this.lastSection=null;}
+    get active() {return this.moves.length+this.moveQueries.length+this.abilities.length+this.types.length+this.resists.length+this.stabTargets.length>0 || this.priorityRequired || Boolean(this.achievement) || this.sort!=='usage';}
     get requiresMoves() { return this.enabled && this.hasMoveRequirements(); }
     setEnabled(enabled) {
       this.enabled=enabled;
@@ -56,7 +57,7 @@
     }
 
     matches(species,filters=this) {
-      return (!filters.achievedOnly || this.achieved(species))
+      return (!filters.achievement || this.achieved(species)===(filters.achievement==='only'))
         && filters.moves.every(name=>species.learnset.includes(name))
         && this.queryMatches(species,filters.moveQueries || [],species.abilities?.filter(a=>!filters.abilities.length || filters.abilities.includes(a)))
         && (!filters.abilities.length || filters.abilities.some(name=>species.abilities.includes(name)))
@@ -102,21 +103,26 @@
       if(key==='moves' && this.moveQueries.length) return [...this.moves,...this.moveQueries.map(MoveFilters.describe)].join('; ');
       if(key==='priority') return this.priorityRequired || this.sort==='priority' ? 'Damaging attacks' : 'Any';
       if(key==='sort') return sortLabels[this.sort];
-      if(key==='achievements') return this.achievedOnly ? '100 wins' : 'Any';
+      if(key==='achievements') return achievementLabels[this.achievement];
       return this[key].join(key==='abilities' ? ' or ' : ', ') || 'Any';
     }
     sectionActive(key) {
       return key==='sort' ? this.sort!=='usage' : key==='priority' ? this.priorityRequired || this.sort==='priority'
-        : key==='achievements' ? this.achievedOnly : this[key].length>0 || (key==='moves' && this.moveQueries.length>0);
+        : key==='achievements' ? Boolean(this.achievement) : this[key].length>0 || (key==='moves' && this.moveQueries.length>0);
     }
     /* One entry per filter section, for the row of filter buttons above the results grid. */
     chips() {
       return [['moves','Moves'],['abilities','Ability'],['types','Type'],['resists','Resists'],['stabTargets','STAB into'],['priority','Priority'],['sort','Sort']]
         .map(([key,title])=>({key,title,summary:this.summary(key),active:this.sectionActive(key)}))
-        .concat({key:'achievements',title:'100 wins',summary:'',active:this.achievedOnly,toggle:true,disabled:!this.achievedOnly && !this.canChange('achievedOnly',true)});
+        .concat({key:'achievements',title:'100 wins',summary:'',active:Boolean(this.achievement),toggle:true,mode:this.achievement,label:`100 wins filter: ${achievementLabels[this.achievement]}`});
     }
-    toggleAchieved() {
-      if(this.achievedOnly || this.canChange('achievedOnly',true)) this.achievedOnly=!this.achievedOnly;
+    /* Off, then hide achieved Pokémon, then show only achieved Pokémon; a mode with no matching Pokémon is skipped. */
+    cycleAchievement() {
+      const order=['','hide','only'];
+      for(let step=1;step<=3;step++) {
+        const next=order[(order.indexOf(this.achievement)+step)%3];
+        if(!next || this.canChange('achievement',next)) {this.achievement=next;break;}
+      }
       this.changed();
     }
     changed() {
@@ -217,7 +223,7 @@
         +section('stabTargets','Super-Effective STAB',selected('stabTargets'),`<small title="Protean and Libero appear in results, but each added type must leave a Pokémon covering all selected types with its natural STAB.">Into each selected type · includes Protean / Libero</small><div class="filter-types">${typeButtons('stabTargets')}</div>`)
         +section('priority','Priority',this.priorityRequired || this.sort==='priority' ? 'Damaging attacks' : 'Any',this.priorityMarkup(typeNames))
         +section('sort','Sort By',sortLabels[this.sort],`<div class="filter-types">${Object.entries(sortLabels).filter(([key])=>key!=='priority' || this.canChange('sort','priority')).map(([key,label])=>`<button type="button" class="mini-button" data-filter-sort="${key}" aria-pressed="${this.sort===key}">${label}</button>`).join('')}</div>`)
-        +section('achievements','Achievements',selected('achievements'),`<small>Pokémon marked in the Achievements view</small><div class="filter-types"><button type="button" class="mini-button" data-filter-achieved aria-pressed="${this.achievedOnly}" ${!this.achievedOnly && !this.canChange('achievedOnly',true) ? 'disabled title="No matching Pokémon is marked as achieved"' : ''}>100 Wins Achieved</button></div>`);
+        +section('achievements','Achievements',selected('achievements'),`<small>Pokémon marked in the Achievements view</small><div class="filter-types">${Object.entries(achievementLabels).map(([value,label])=>!value || value===this.achievement || this.canChange('achievement',value) ? `<button type="button" class="mini-button" data-filter-achievement="${value}" aria-pressed="${this.achievement===value}">${label}</button>` : '').join('')}</div>`);
       this.panel.toggleAttribute('data-focus',Boolean(focus));
       this.panel.innerHTML=`<div class="filter-panel-heading"><strong>${focus ? titles[focus] : 'Find Your Pokémon'}</strong><button type="button" class="mini-button" data-filter-close aria-label="Close filters">×</button></div>`+sections
         +(focus ? '' : `<div class="filter-actions"><span>${this.catalog.filter(species=>this.matches(species)).length} matching Pokémon</span><button type="button" class="mini-button" data-filter-reset>Reset</button><button type="button" class="mini-button" data-filter-apply>Show Pokémon</button></div>`);
@@ -256,7 +262,7 @@
       this.panel.querySelectorAll('[data-filter-type]').forEach(button=>button.onclick=()=>{const key=button.dataset.filterType,name=button.dataset.type;this.change(key,this[key].includes(name) ? this[key].filter(value=>value!==name) : [...this[key],name]);this.changed();});
       this.panel.querySelectorAll('[data-filter-sort]').forEach(button=>button.onclick=()=>{if(this.canChange('sort',button.dataset.filterSort))this.sort=button.dataset.filterSort;this.changed();});
       this.panel.querySelectorAll('[data-priority-key]').forEach(button=>button.onclick=()=>{const key=button.dataset.priorityKey,value=JSON.parse(button.dataset.priorityValue);if(this.canChange(key,value)){this[key]=value;if(key==='priorityRequired' && !value && this.sort==='priority')this.sort='usage';if(key!=='priorityRequired')this.priorityRequired=true;}this.changed();});
-      const achievedButton=this.panel.querySelector('[data-filter-achieved]');if(achievedButton)achievedButton.onclick=()=>this.toggleAchieved();
+      this.panel.querySelectorAll('[data-filter-achievement]').forEach(button=>button.onclick=()=>{this.achievement=button.dataset.filterAchievement;this.changed();});
       if(this.focusSection)return;
       this.panel.querySelector('[data-filter-reset]').onclick=()=>{this.reset();this.changed();};
       this.panel.querySelector('[data-filter-apply]').onclick=()=>{

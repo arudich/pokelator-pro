@@ -1525,18 +1525,20 @@ a { color: var(--accent); }
 }
 
 /* Achieved Pokémon in the team picker, and the filter row above its grid. */
-:is(#searchResults, #pokemonGridResults) .search-item.achieved {
-  border-color: transparent;
+:is(#searchResults, #pokemonGridResults) .search-item.achieved .search-item-image {
+  box-sizing: border-box; border: 2px solid transparent;
   background: linear-gradient(var(--panel-alt), var(--panel-alt)) padding-box,
     linear-gradient(135deg, #ff4d4d, #ff9f40, #ffe74d, #4ddc7a, #4dc3ff, #8a6bff, #ff5fd2) border-box;
 }
-#pokemonGridResults .search-item.achieved { border-width: 2px; padding: 3px; }
-:is(#searchResults, #pokemonGridResults) .search-item.achieved.active { box-shadow: 0 0 0 2px var(--accent); }
-.picker-filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1 0 100%; }
-.picker-filter-bar .mini-button { display: inline-flex; align-items: baseline; gap: 4px; max-width: 100%; font-size: .7rem; padding: 4px 8px; }
+.picker-filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: 1 0 100%; }
+.picker-filter-bar .mini-button { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: .7rem; padding: 4px 8px; }
 .picker-filter-bar .mini-button > span { max-width: 180px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 400; }
 .picker-filter-bar [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--panel-soft); }
-.picker-filter-bar .picker-filter-reset { margin-left: auto; }
+.picker-filter-bar [data-achievement-mode] { position: relative; padding: 3px 7px; }
+.picker-filter-bar [data-achievement-mode="hide"]::after {
+  content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px;
+  background: currentColor; transform: rotate(-35deg); border-radius: 1px;
+}
 .pokemon-filter-panel[data-focus] .filter-section { border-top: 0; }
 .pokemon-filter-panel[data-focus] .filter-section > summary { display: none; }
 .pokemon-filter-panel[data-focus] .filter-section-body { padding-bottom: 2px; }

@@ -1,6 +1,6 @@
 """Refresh candidates atomically; CI runs browser/damage checks before publishing.
 
-Requires Python, curl, Node (build-time only), and network access.
+Requires Python, Git, Node with npm (build-time only), and network access.
     python3 scripts/refresh_site_data.py
 """
 import base64
@@ -85,6 +85,53 @@ def package(name,directory):
     return directory/'package',{'package':name,'version':metadata['version'],'source':url,'integrity':integrity,'sha256':hashlib.sha256(raw).hexdigest()}
 
 
+def run(command,cwd=None,timeout=600):
+    return subprocess.run(command,cwd=cwd,check=True,timeout=timeout,stdout=subprocess.PIPE,text=True).stdout
+
+
+def engine_commit(repository,branch,run=run):
+    """Newest commit of the calculator's source branch.
+
+    Smogon serves its own calculator from this branch and publishes npm releases
+    only occasionally, so a release can lack species the game already has.
+    """
+    if not re.fullmatch(r'https://github\.com/[\w.-]+/[\w.-]+',repository) or not re.fullmatch(r'[\w./-]+',branch):
+        raise ValueError('Unexpected engine repository or branch')
+    ref='refs/heads/'+branch
+    rows=[line.split('\t') for line in run(['git','ls-remote',repository,ref],timeout=120).splitlines()]
+    commits=[row[0] for row in rows if len(row)==2 and row[1]==ref]
+    if len(commits)!=1 or not re.fullmatch(r'[0-9a-f]{40}',commits[0]):raise ValueError('Engine source commit unavailable')
+    return commits[0]
+
+
+def verify_engine_source(checkout,name):
+    metadata=json.loads((checkout/'calc/package.json').read_text())
+    if metadata.get('name')!=name or metadata.get('license')!='MIT' or not re.fullmatch(r'\d+\.\d+\.\d+',str(metadata.get('version'))):
+        raise ValueError('Unexpected engine source package or license')
+    if 'MIT License' not in (checkout/'LICENSE').read_text():raise ValueError('Unexpected engine source license')
+    return metadata['version']
+
+
+def engine_source(name,repository,branch,directory,run=run):
+    """Check out one exact upstream commit and build its browser bundles.
+
+    Git verifies every fetched object against the commit hash. Dependencies come
+    from upstream's lockfiles and their install scripts are not run.
+    """
+    commit=engine_commit(repository,branch,run)
+    directory.mkdir(parents=True)
+    run(['git','init','-q'],cwd=directory)
+    run(['git','fetch','-q','--depth','1',repository,commit],cwd=directory)
+    run(['git','checkout','-q','--detach','FETCH_HEAD'],cwd=directory)
+    if run(['git','rev-parse','HEAD'],cwd=directory).strip()!=commit:raise ValueError('Engine source commit mismatch')
+    version=verify_engine_source(directory,name)
+    calc=directory/'calc'
+    for folder in [directory,calc]:run(['npm','ci','--ignore-scripts','--no-audit','--no-fund'],cwd=folder,timeout=900)
+    run(['node',str(calc/'node_modules/typescript/bin/tsc'),'-p','.'],cwd=calc)
+    run(['node','bundle'],cwd=calc)
+    return calc,{'package':name,'version':version+'+'+commit[:7],'commit':commit,'source':repository+'/tree/'+commit}
+
+
 def write_js(path,variable,data,comment='Generated nightly; sources recorded in data/refresh-status.json.'):
     path.write_text('// '+comment+'\nwindow.'+variable+' = '+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
 
@@ -100,15 +147,45 @@ def patch_mega_fire_boost(bundle):
         raise ValueError('Champions attack modifiers changed; review the Mega Fire Boost patch')
     return bundle[:end] + 'a.species.championsFireBoost&&i.hasType("Fire")&&o.push(6144),' + bundle[end:]
 
-def defer_unsupported_forms(roster, engine_ids):
+def engine_id(name):
+    return re.sub('[^a-z0-9]', '', name.lower())
+
+
+def source_family(form):
+    """Species a source form belongs to, from 'X-Mega', 'X-Form' or 'Mega X'."""
+    name = re.sub(r'^Mega ', '', form['id'])
+    return engine_id(re.split(r'-(?=[A-Z])', name)[0])
+
+
+def defer_unsupported_forms(roster, engine_species):
+    """Hold source forms the engine cannot calculate, and say why.
+
+    engine_species lists the engine's Champions forms as {id, name, baseSpecies}.
+    A held form is 'form-id-unmatched' when the engine knows its species and has
+    forms of it that no source form uses: the two probably name one form
+    differently, so those engine forms are listed. Otherwise the engine lacks
+    the form ('form-unsupported') or the whole species ('species-unsupported').
+    """
     aliases = {'Aegislash': 'Aegislash-Shield', 'Vivillon-Icy Snow': 'Vivillon'}
+    engine_ids = {species['id'] for species in engine_species}
     supported, deferred = [], []
     for form in roster['pokemon']:
-        engine_id = re.sub('[^a-z0-9]', '', aliases.get(form['id'], form['id']).lower())
-        if engine_id in engine_ids:
+        if engine_id(aliases.get(form['id'], form['id'])) in engine_ids:
             supported.append(form)
         else:
             deferred.append({field: form[field] for field in ('id', 'name', 'abilities')})
+    claimed = {engine_id(aliases.get(form['id'], form['id'])) for form in supported}
+    families = {}
+    for species in engine_species:
+        families.setdefault(engine_id(species.get('baseSpecies') or species['name']), []).append(species)
+    for form in deferred:
+        family = families.get(source_family(form))
+        candidates = sorted(species['name'] for species in family or [] if species['id'] not in claimed)
+        if candidates:
+            form['reason'] = 'form-id-unmatched'
+            form['engineCandidates'] = candidates
+        else:
+            form['reason'] = 'form-unsupported' if family else 'species-unsupported'
     roster['pokemon'] = supported
     roster['deferredForms'] = deferred
 
@@ -135,14 +212,19 @@ def main():
         if any(meta['formats'][label]['month']<previous['formats'][label]['month'] for label in ['Singles','Doubles']):raise ValueError('Refusing to move meta snapshot backwards')
         write_js(stage/'data/meta-usage.js','META_USAGE',meta)
         print('Refreshing calculator and supplemental move metadata…',flush=True)
-        engine_dir,engine=package(config['enginePackage'],work/'calc')
+        engine_dir,engine=engine_source(config['enginePackage'],config['engineRepository'],config['engineBranch'],work/'calc-source')
+        print(f'Built calculator {engine["version"]} from {engine["source"]}',flush=True)
         move_dir,moves=package(config['movePackage'],work/'dex')
         engine_species=subprocess.check_output(['node','-e',
-            'const {Generations}=require(process.argv[1]); console.log(JSON.stringify([...Generations.get(0).species].map(form=>form.id)));',
+            'const {Generations}=require(process.argv[1]); console.log(JSON.stringify([...Generations.get(0).species].map(({id,name,baseSpecies})=>({id,name,baseSpecies}))));',
             str(engine_dir)])
-        defer_unsupported_forms(roster,set(json.loads(engine_species)))
+        defer_unsupported_forms(roster,json.loads(engine_species))
         if roster['deferredForms']:
             print(f'Holding {len(roster["deferredForms"])} source forms pending calculator support',flush=True)
+            for form in roster['deferredForms']:
+                if form['reason']=='form-id-unmatched':
+                    print(f'  {form["name"]} ({form["id"]}): the engine supports this species; check for a naming mismatch. '
+                          f'Unused engine forms: {", ".join(form["engineCandidates"])}',flush=True)
         write_js(stage/'data/champions-roster.js','CHAMPIONS_ROSTER',roster)
         calc_bundle=(engine_dir/'dist/production.min.js').read_text()
         (stage/'vendor/smogon-calc.min.js').write_text(patch_mega_fire_boost(calc_bundle))

@@ -1,3 +1,17 @@
+## Engine From Upstream Source — Local, December 21, 2026
+
+The Regulation M-D additions were missing because the refresh installed the npm release of `@smogon/calc`. Release 0.12.0 (September 18) predates Smogon's December 4 "Support Champions M-D" commit, so the updater correctly held 28 source forms as unsupported. Smogon's own calculator site is served from source and already had them.
+
+`scripts/refresh_site_data.py` now builds the engine from the newest `smogon/damage-calc` `master` commit (`config/refresh.json`: `engineRepository`, `engineBranch`). It fetches that single commit with Git, checks package name and MIT license, installs upstream's locked build dependencies with install scripts disabled, compiles and bundles. `vendor/engine.json` records `version` as `<package version>+<short commit>` plus the full commit; the npm `integrity`/`sha256` fields are gone. `@pkmn/dex` still comes from npm. The Mega Fire Boost patch applies unchanged.
+
+Held forms now carry a `reason`. `form-id-unmatched` marks a form whose species the engine supports under a form name no source form uses, with those engine names in `engineCandidates`; the refresh log and health report list them. The source's `Mega Tatsugiri` ID is corrected to the calculator's `Tatsugiri-Curly-Mega` in `scripts/build_roster.py`.
+
+Adding 28 forms also exposed three tests that assumed a named Pokémon kept its usage under the shifted meta: the fixture removed usage by roster position, so new entries reshuffled the affected forms. The fixture now selects by ID and those tests use frozen usage.
+
+Validation: a local refresh built commit `91e207f`, produced 376 selectable forms and held none. All 28 additions were found by search, calculated in both directions, and survived save and reload. The suite passed with current and shifted usage on the candidate, and shifted usage on the published snapshot, apart from `test_move_picker_controls_and_zero_result_guard`, which fails identically without these changes on the local Chromium 158 (CI pins another browser). Refreshed `data/` and `vendor/` files are not committed here; the nightly job publishes them after merge.
+
+Trade-off: `master` moves daily, so an upstream change that alters a regression value blocks the nightly publication until reviewed, as an npm release did before but more often. The previous snapshot stays live meanwhile.
+
 ## Release — Voice and Form Controls, November 24, 2026
 
 Owner approved publication of the local batch. Release includes opponent voice entry and Firefox setup help, duplicate opponent reuse, unified Aegislash/stance toggles, base-form Mega Stone choices, weather-driven Castform, and the simplified offense ceiling. Voice Lab and promo rendering sources are retained for development; the public bundle excludes debug pages and generated marketing output. All five tutorial pictures were regenerated and visually reviewed, and image cache version/captions updated. The 347-case release run found one obsolete default-Mega summary assertion, corrected and verified separately; shifted-meta checks of the added voice/form features exposed and corrected usage-dependent tests and a real-clock boundary race. Node, snapshot/integrity, packaging, tutorial and affected regression checks passed.

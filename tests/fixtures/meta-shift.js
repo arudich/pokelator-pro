@@ -3,9 +3,12 @@
   if (kind === 'roster') {
     if (shifted) for (const format of ['Singles', 'Doubles']) {
       const maximum = Math.max(...data.pokemon.map(p => p.usage?.[format]?.rank || 0));
-      for (const [index, species] of data.pokemon.entries()) {
+      for (const species of data.pokemon) {
         const usage = species.usage?.[format];
         if (!usage) continue;
+        // Choose by ID, not roster position: a newly added Pokémon must not
+        // change which existing forms lose their usage or items.
+        const index = [...species.id].reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) % 100003, 7);
         if (index % 7 === (format === 'Singles' ? 0 : 3)) {
           delete species.usage[format];
           species.expectedUsageFormats = species.expectedUsageFormats?.filter(value => value !== format);

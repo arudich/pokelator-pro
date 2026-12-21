@@ -160,7 +160,10 @@ def audit_browser(url,output):
               const metaLeaders=Object.fromEntries(Object.entries(window.META_USAGE.formats).map(([format,data])=>
                 [format,Object.values(data.species).sort((a,b)=>a.rank-b.rank).slice(0,20).map(({name,rank,percent})=>({name,rank,percent}))]));
               return {...status,coverage,sourceLeaders,metaLeaders,regulationGaps,
-                deferredFormCount:sourceForms.length-roster.length,formats:window.META_USAGE.formats && Object.fromEntries(
+                deferredFormCount:sourceForms.length-roster.length,
+                unmatchedFormIds:(window.CHAMPIONS_ROSTER.deferredForms || []).filter(form=>form.reason==='form-id-unmatched')
+                  .map(form=>form.name+(form.engineCandidates?.length ? ' (engine has '+form.engineCandidates.join(', ')+')' : '')),
+                formats:window.META_USAGE.formats && Object.fromEntries(
                 Object.entries(window.META_USAGE.formats).map(([k,v])=>[k,{month:v.month,format:v.format,sha256:v.sha256,species:Object.keys(v.species).length}]))};
             }""")
             checks.append('Battle page loaded and calculated damage.')
@@ -225,6 +228,8 @@ def render_report(snapshot,checks,warnings,usage,baseline,run_url):
     for label,data in snapshot.get('formats',{}).items():lines.append(f'- {label} usage: {data["month"]} · {data["species"]} entries')
     if snapshot.get('deferredFormCount'):
         lines.append(f'- Source forms awaiting calculator support: {snapshot["deferredFormCount"]}')
+    if snapshot.get('unmatchedFormIds'):
+        lines.append('- Held although the engine supports the species; check for a naming mismatch: '+'; '.join(snapshot['unmatchedFormIds']))
     changes=snapshot.get('usageCoverageChanges',[])+snapshot.get('metaChanges',[])
     if changes:lines+=['', '## Meta Changes',*['- '+change for change in changes]]
     lines+=['- Coverage compared with '+baseline['auditedAt'][:10]+'.' if baseline else '- A month-old comparison will become available after 25 days of reports.',

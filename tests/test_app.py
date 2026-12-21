@@ -208,7 +208,7 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.page.locator('#speedSummary .speed-tier').count(),3)
 
     def test_team_addition_editing_and_persistence(self):
-        self.load()
+        self.load(frozen_usage=True)
         before=self.evaluate('JSON.stringify(state.ourTeam)')
         field=self.page.locator('#teamPokemonInput')
         field.fill('Unknown Pokémon');self.page.locator('#addTeamButton').click()

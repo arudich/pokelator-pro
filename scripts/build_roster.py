@@ -124,6 +124,10 @@ def build(index, usage_dir=None, verify_usage=False):
         if record['showdownName'] == 'Meowstic-F' and not any(f['showdown_name'] == 'Meowstic-F-Mega' for f in forms):
             forms = [dict(f, showdown_name='Meowstic-F-Mega', saved_name='Mega Meowstic Female')
                      if f['showdown_name'] == 'Meowstic-M-Mega' else f for f in forms]
+        # The index gives the one Mega shared by all three Tatsugiri forms a
+        # display name as its ID. Use the calculator's ID for the default form.
+        forms = [dict(f, showdown_name='Tatsugiri-Curly-Mega') if f['showdown_name'] == 'Mega Tatsugiri' else f
+                 for f in forms]
         for form in forms:
             name = form['saved_name']
             stats = {key: form[source] for key, source in fields.items()}

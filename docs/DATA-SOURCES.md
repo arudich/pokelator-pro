@@ -28,10 +28,8 @@ Review the generated diff and run both browser tests and the online asset smoke 
 
 ## Battle engine
 
-Use the upstream [Smogon damage calculator](https://github.com/smogon/damage-calc), package `@smogon/calc` **0.12.0**, with **generation 0 (Champions)**, level 50. Browser bundles are stored locally in `vendor/`; no framework, build step, CDN, or Node installation is needed to run the app.
+Use the upstream [Smogon damage calculator](https://github.com/smogon/damage-calc), package `@smogon/calc`, with **generation 0 (Champions)**, level 50. Browser bundles are built from one exact commit of its `master` branch and stored locally in `vendor/`; `vendor/engine.json` records that commit. No framework, build step, CDN, or Node installation is needed to run the app. The published npm release (0.12.0 until December 21, 2026) was used before; it is no longer the source because releases trail the source by months.
 
-- [Engine bundle](https://unpkg.com/@smogon/calc@0.12.0/dist/production.min.js)
-- [Matching data bundle](https://unpkg.com/@smogon/calc@0.12.0/dist/data/production.min.js)
 - [Upstream stats implementation, including Champions](https://github.com/smogon/damage-calc/blob/master/calc/src/stats.ts)
 - [Upstream mechanics](https://github.com/smogon/damage-calc/tree/master/calc/src/mechanics)
 - MIT notice: `vendor/SMOGON-LICENSE`.
@@ -201,12 +199,12 @@ The exporter supplies Champions-specific descriptions for Flash Fire and Stalwar
 
 ## Automated refresh and release (November 19, 2026)
 
-The hosting pipeline is documented in [HOSTING.md](HOSTING.md). `scripts/refresh_site_data.py` downloads source candidates into a temporary directory, checks published npm tarball integrity, regenerates usage/ability/item/move data, validates the snapshot and only then replaces local candidate files. GitHub's nightly workflow runs the complete browser/damage regression suite before it publishes those files to main. Failure leaves the production snapshot unchanged.
+The hosting pipeline is documented in [HOSTING.md](HOSTING.md). `scripts/refresh_site_data.py` downloads source candidates into a temporary directory, builds the calculator from an exact upstream commit, checks the published `@pkmn/dex` tarball integrity, regenerates usage/ability/item/move data, validates the snapshot and only then replaces local candidate files. GitHub's nightly workflow runs the complete browser/damage regression suite before it publishes those files to main. Failure leaves the production snapshot unchanged.
 
-Engine filenames are now stable (`vendor/smogon-calc.min.js`, `vendor/smogon-data.min.js`); `vendor/engine.json` and `vendor/SHA256SUMS` pin each accepted release and its integrity. `data/refresh-status.json` records source URLs/hashes and last successful check versus actual source-generation time. Balance metadata is reproducibly extracted by `scripts/extract_balance_moves.cjs` from the latest stable published `@pkmn/dex`, using the same fields as the original projection. Node is a refresh-time dependency only.
+Engine filenames are now stable (`vendor/smogon-calc.min.js`, `vendor/smogon-data.min.js`); `vendor/engine.json` and `vendor/SHA256SUMS` pin each accepted engine commit and the checksums of its built bundles. `data/refresh-status.json` records source URLs/hashes and last successful check versus actual source-generation time. Balance metadata is reproducibly extracted by `scripts/extract_balance_moves.cjs` from the latest stable published `@pkmn/dex`, using the same fields as the original projection. Node is a refresh-time dependency only.
 
-After verifying the npm package, the updater applies the Mega Fire Boost patch to the Champions attack modifiers. The output checksum covers that patched bundle. Review the patch when an updated engine changes that modifier chain or gains native support.
+After building the engine, the updater applies the Mega Fire Boost patch to the Champions attack modifiers. The output checksum covers that patched bundle. Review the patch when an updated engine changes that modifier chain or gains native support.
 
 Nightly meta refresh discovers the newest complete matching Champions Singles/Doubles regulation pair in the latest three published months. The standalone script retains explicitly pinned format defaults unless `--discover-formats` is passed. The nightly job opts into discovery via `config/refresh.json` and records selected identifiers. Upstream data/engine publication delays remain possible, especially around balance patches.
 
-The automated Balance metadata extraction merges the official Pokémon Showdown `data/mods/champions/moves.ts` into the base dex via its custom-mod API, preserving mod inheritance. Generic dex metadata alone lacks these Champions-only overrides. Both sources and the override SHA-256 are recorded with the snapshot. This covers move accuracy/PP/secondary fields as they are published; arbitrary ability/mechanics code still depends on released damage-engine support.
+The automated Balance metadata extraction merges the official Pokémon Showdown `data/mods/champions/moves.ts` into the base dex via its custom-mod API, preserving mod inheritance. Generic dex metadata alone lacks these Champions-only overrides. Both sources and the override SHA-256 are recorded with the snapshot. This covers move accuracy/PP/secondary fields as they are published; arbitrary ability/mechanics code still depends on upstream damage-engine support.

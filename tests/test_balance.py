@@ -239,7 +239,7 @@ class BalanceTests(unittest.TestCase):
         self.assertEqual(result['scarf']['first'],0)
 
     def test_mega_items_are_fixed_in_duels_and_hover(self):
-        self.load()
+        self.load(frozen_usage=True)
         result=self.evaluate("""async () => {
           const original=Battle.range,seen={};
           Battle.range=(a,attacker,b,defender,...rest)=>{

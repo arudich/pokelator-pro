@@ -66,10 +66,12 @@ class SiteHealthTests(unittest.TestCase):
         current['metaChanges']=warnings
         current['usageCoverageChanges']=['Singles: 1 form without reported items']
         current['deferredFormCount']=28
+        current['unmatchedFormIds']=['Mega Tatsugiri (engine has Tatsugiri-Curly-Mega)']
         report=render_report(current,[],[],{'available':False,'reason':'not connected'},baseline,'https://example.test/run')
         self.assertIn('## Meta Changes',report)
         self.assertIn('Singles: 1 form without reported items',report)
         self.assertIn('Source forms awaiting calculator support: 28',report)
+        self.assertIn('check for a naming mismatch: Mega Tatsugiri (engine has Tatsugiri-Curly-Mega)',report)
         self.assertIn('Healthy',report)
         markup=summary_html(current,[],[],{'available':False,'reason':'not connected'},baseline)
         self.assertIn('<h2>Meta Changes</h2>',markup)

@@ -89,7 +89,7 @@ class BalanceOptimizeTests(unittest.TestCase):
         self.assertTrue(self.page.locator('#balanceOptimizeStart').is_enabled())
 
     def test_reused_trials_and_damage_match_fresh_calculations(self):
-        self.load()
+        self.load(frozen_usage=True)
         result=self.evaluate("""async () => {
           let checks=0;
           const cases=[['Sneasler',['Close Combat','Dire Claw','Acrobatics','Fake Out']],

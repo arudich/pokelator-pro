@@ -3,6 +3,8 @@
   "usageRatingCutoff": 1630,
   "discoverCurrentRegulation": true,
   "enginePackage": "@smogon/calc",
+  "engineRepository": "https://github.com/smogon/damage-calc",
+  "engineBranch": "master",
   "movePackage": "@pkmn/dex",
   "championsMoveOverrides": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/champions/moves.ts"
 }

@@ -126,10 +126,10 @@
     },
     {
       "id": "december-2026-regulation-md-source-coverage",
-      "disposition": "upstream-coverage-pending",
+      "disposition": "fixed",
       "source": "https://champions-news.pokemon-home.com/en/page/878.html",
-      "verification": "The December 3 roster source contains all five M-D additions. The Champions generation of calculator 0.12.0 still lacks them. The updater records those and other unsupported source forms without exposing them in the calculator. The health report checks source and engine coverage independently.",
-      "reopenWhen": "A published engine adds support. Verify picker, team save, and damage calculation together."
+      "verification": "The roster source has contained the M-D additions since December 3. Calculator release 0.12.0 on npm lacked them, so 28 source forms were held. Smogon's source supported them from December 4 (commit 1b27e83) without a new release. The updater now builds the engine from the newest damage-calc master commit and records it in vendor/engine.json. The December 21 candidate built from commit 91e207f holds no source forms. The source's Mega Tatsugiri ID is corrected to Tatsugiri-Curly-Mega, and held forms whose species the engine supports under an unused form name are listed in the refresh log and health report.",
+      "reopenWhen": "A refresh holds source forms again, the engine source build fails, or an M-D form cannot be picked, saved or calculated."
     },
     {
       "id": "season-m9-usage-coverage-change",

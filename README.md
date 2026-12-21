@@ -32,6 +32,8 @@ Tests use a temporary loopback server and close it afterward. No pytest is requi
 - [Data sources, mechanics and limitations](docs/DATA-SOURCES.md)
 - [Executable damage reference](docs/GOLDEN-VALUES.md)
 
+The trophy button opens **Achievements**: click a Pokémon to mark 100 wins with a rainbow border, sort by Pokédex number or combined usage, and export or import the list as a file.
+
 Team Builder switches between Speed and Offense panels in the same space. Speed uses larger grouped icons and a centered row for matching uninvested, neutral-nature Speed. Offense groups opponents by KO tier using an internal usage-weighted result across reported SP spreads, sorts by that result without displaying it, and exposes the data caveat under its assumptions note. It defaults to the top 100 usage-ranked Pokémon; change the Top field to adjust the cutoff. The cutoff is remembered, and matches at that default Speed stay visible. Open **Other Teams** for named autosaved teams, JSON export/import and snapshot share links. Existing saves migrate automatically. Showdown text pastes, regulation filtering and richer battle-state/ability-speed controls remain unfinished. Firefox verification is still pending.
 
 To package the static site for Cloudflare Pages, run `python3 scripts/build_site.py`; the public output is `dist/`. See the hosting guide above for the one-time GitHub/Cloudflare connection. Nightly refreshes validate usage snapshots, released engine updates and move metadata before publishing.

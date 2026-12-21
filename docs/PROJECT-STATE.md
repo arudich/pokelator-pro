@@ -1,3 +1,11 @@
+## Achievements View — Local, December 21, 2026
+
+A trophy button beside Battle View and Team Builder opens an achievements view for the in-game 100-win mark. It lists each Pokémon once, whatever its forms or Megas, as an image box; clicking a box toggles a rainbow border. Sort by National Pokédex number (default) or usage, and display achieved and not-achieved Pokémon independently. Marks and display options save under `pokelator-pro-achievements-v1`; Export writes `pokelator-achievements.json` listing every Pokémon by name with `true`/`false`, and Import applies such a file, ignoring unknown names.
+
+Usage sort needs one measure per Pokémon, while usage is reported per form. Following the owner's reference sheet, a form ranked `r` among `N` ranked forms in the selected format has expected share `(1/r + … + 1/N) / N`, and a Pokémon's measure is the sum over its separately ranked forms. A Mega shares its base form's usage record and is counted once. Pokémon without reported usage sort last, in Pokédex order. Logic is in `components/achievements.js`; `tests/test_achievements.py` checks the sheet's figures, grouping, sorting, persistence and files.
+
+Not verified: the border is a seven-colour gradient, not a copy of the game's artwork, because no reference image was available. This UI change is local. The header appears in every tutorial picture, so all five need refreshing at the pre-publish review.
+
 ## Engine From Upstream Source — Local, December 21, 2026
 
 The Regulation M-D additions were missing because the refresh installed the npm release of `@smogon/calc`. Release 0.12.0 (September 18) predates Smogon's December 4 "Support Champions M-D" commit, so the updater correctly held 28 source forms as unsupported. Smogon's own calculator site is served from source and already had them.

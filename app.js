@@ -4,6 +4,7 @@ const LIBRARY_KEY = 'pokelator-pro-teams-v1';
 const BUILDER_SETTINGS_KEY = 'pokelator-pro-builder-v1';
 const UI_SETTINGS_KEY = 'pokelator-pro-ui-v1';
 const COLOR_DEFAULTS_KEY = 'pokelator-pro-color-defaults-v1';
+const ACHIEVEMENTS_KEY = 'pokelator-pro-achievements-v1';
 const APP_COLOR_OPTIONS = [
   ['bg','Page background','#101827'],['bg-strong','Deep background','#70d7ff'],['control-bg','Control background','#0c1320'],
   ['panel','Panels','#172334'],['panel-alt','Secondary panels','#1b2a40'],['panel-soft','Raised surfaces','#233852'],
@@ -345,7 +346,7 @@ function loadUISettings() {
     appColors:Object.fromEntries(APP_COLOR_OPTIONS.map(([key,,fallback])=>[key,appColor(key,fallback)])),
     format:saved?.format === 'Singles' ? 'Singles' : 'Doubles',
     metaMode:saved?.metaMode!==false,
-    view:saved?.view === 'builder' ? 'builder' : 'battle',
+    view:['builder','achievements'].includes(saved?.view) ? saved.view : 'battle',
     builderPanel:['offense','team-offense','defense','balance'].includes(saved?.builderPanel) ? saved.builderPanel : 'speed'};
 }
 function saveUISettings() {
@@ -2863,16 +2864,82 @@ function setView(view) {
   state.view = view;
   saveUISettings();
   document.querySelector('.layout').dataset.view = view;
-  document.querySelector('.battle-panel').hidden = view === 'builder';
-  document.querySelector('.opponent-panel').hidden = view === 'builder';
+  document.querySelector('.our-team-panel').hidden = view === 'achievements';
+  document.querySelector('.battle-panel').hidden = view !== 'battle';
+  document.querySelector('.opponent-panel').hidden = view !== 'battle';
   document.getElementById('teamBuilderPanel').hidden = view !== 'builder';
-  for (const [id,selected] of [['battleViewButton',view === 'battle'],['teamBuilderButton',view === 'builder']]) {
+  document.getElementById('achievementsPanel').hidden = view !== 'achievements';
+  for (const [id,selected] of [['battleViewButton',view === 'battle'],['teamBuilderButton',view === 'builder'],['achievementsButton',view === 'achievements']]) {
     const button = document.getElementById(id);
     button.classList.toggle('primary-button',selected); button.classList.toggle('secondary-button',!selected);
     button.classList.toggle('active',selected); button.setAttribute('aria-pressed',String(selected));
   }
   builderAnchorKey = ''; renderTeamBuilder();
   renderTeam();
+  renderAchievements();
+}
+// One entry per Pokémon: forms and Megas share their Pokémon's achievement.
+const achievementEntries=Achievements.species(pokerData,form=>{
+  const number=pokedexNumber(form);
+  if(!Number.isInteger(number)) return null;
+  // Name the Pokémon, not the form: the shortest part of the ID with this number.
+  const parts=(form.calcId || form.id).split('-');
+  const id=parts.map((_,index)=>parts.slice(0,index+1).join('-')).find(prefix=>window.POKEDEX_NUMBERS?.[calc.toID(prefix)]===number);
+  return {number,species:calc.Generations.get(9).species.get(calc.toID(id))?.name || id};
+});
+function loadAchievements() {
+  let saved=null;
+  try {saved=JSON.parse(localStorage.getItem(ACHIEVEMENTS_KEY) || 'null');} catch {}
+  const known=new Set(achievementEntries.map(entry=>entry.number));
+  return {achieved:new Set((Array.isArray(saved?.achieved) ? saved.achieved : []).filter(number=>known.has(number))),
+    sort:saved?.sort==='usage' ? 'usage' : 'dex',showAchieved:saved?.showAchieved!==false,showUnachieved:saved?.showUnachieved!==false};
+}
+const achievements=loadAchievements();
+function saveAchievements() {
+  try {
+    localStorage.setItem(ACHIEVEMENTS_KEY,JSON.stringify({achieved:[...achievements.achieved].sort((a,b)=>a-b),sort:achievements.sort,
+      showAchieved:achievements.showAchieved,showUnachieved:achievements.showUnachieved}));
+    return true;
+  } catch {return false;}
+}
+function achievementMessage(text) {
+  const status=document.getElementById('achievementStatus');
+  status.textContent=text;status.hidden=!text;
+}
+function renderAchievements() {
+  if(state.view!=='achievements') return;
+  document.getElementById('achievementSort').value=achievements.sort;
+  document.getElementById('achievementShowAchieved').checked=achievements.showAchieved;
+  document.getElementById('achievementShowUnachieved').checked=achievements.showUnachieved;
+  const measures=Achievements.usage(achievementEntries,state.format);
+  document.getElementById('achievementCount').textContent=`${achievements.achieved.size} / ${achievementEntries.length} achieved`;
+  const shown=Achievements.sorted(achievementEntries,achievements.sort,measures).filter(entry=>
+    achievements.achieved.has(entry.number) ? achievements.showAchieved : achievements.showUnachieved);
+  document.getElementById('achievementGrid').innerHTML=shown.map(entry=>{
+    const done=achievements.achieved.has(entry.number),measure=measures.get(entry.number);
+    const usage=measure?.share==null ? `no ${state.format} usage reported` : `${(measure.share*100).toFixed(2)}% estimated ${state.format} share`;
+    return `<button type="button" class="achievement-tile${done ? ' achieved' : ''}" data-achievement="${entry.number}" aria-pressed="${done}"
+      aria-label="${escapeHtml(entry.name)}${done ? ', 100 wins achieved' : ''}" data-quick-tooltip="${escapeHtml(`${entry.name} · #${entry.number} · ${usage}`)}">
+      <img src="${escapeHtml(getPokemonImage(entry.icon.name))}" alt="" loading="lazy" /></button>`;
+  }).join('') || '<p class="empty-state">No Pokémon match these display options.</p>';
+}
+function toggleAchievement(number) {
+  if(achievements.achieved.has(number)) achievements.achieved.delete(number); else achievements.achieved.add(number);
+  achievementMessage(saveAchievements() ? '' : 'Browser storage is unavailable; export to keep these achievements.');
+  // Keep keyboard focus on the same Pokémon when it stays visible.
+  renderAchievements();
+  document.querySelector(`[data-achievement="${number}"]`)?.focus({preventScroll:true});
+}
+function exportAchievements() {
+  const blob=new Blob([JSON.stringify(Achievements.pack(achievementEntries,achievements.achieved),null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download='pokelator-achievements.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function importAchievements(text) {
+  const {achieved,unknown}=Achievements.parse(text,achievementEntries,achievements.achieved);
+  achievements.achieved=achieved;saveAchievements();renderAchievements();
+  achievementMessage(`Imported: ${achieved.size} achieved.`+(unknown.length ? ` Ignored ${unknown.length} unknown ${unknown.length===1 ? 'name' : 'names'}: ${unknown.slice(0,5).join(', ')}${unknown.length>5 ? '…' : ''}.` : ''));
 }
 function renderTeamBuilder() {
   if (state.view !== 'builder') return;
@@ -2991,6 +3058,7 @@ function render() {
   renderDamageRanges();
   renderSearchResults();
   renderTeamBuilder();
+  renderAchievements();
   if(gridUsagePicker) {
     if(gridUsagePicker.input.isConnected || state.ourTeam.includes(gridUsagePicker.member)) refreshUsagePicker(gridUsagePicker);
     else closeUsagePicker({picker:gridUsagePicker});
@@ -3246,6 +3314,25 @@ function bindStaticControls() {
   window.addEventListener('hashchange', importSharedTeam);
   document.getElementById('battleViewButton').addEventListener('click', () => setView('battle'));
   document.getElementById('teamBuilderButton').addEventListener('click', () => setView('builder'));
+  document.getElementById('achievementsButton').addEventListener('click', () => setView('achievements'));
+  document.getElementById('achievementGrid').addEventListener('click', event => {
+    const tile=event.target.closest('[data-achievement]');
+    if(tile) toggleAchievement(Number(tile.dataset.achievement));
+  });
+  document.getElementById('achievementSort').addEventListener('change', event => {
+    achievements.sort=event.target.value==='usage' ? 'usage' : 'dex';saveAchievements();renderAchievements();
+  });
+  for(const [id,field] of [['achievementShowAchieved','showAchieved'],['achievementShowUnachieved','showUnachieved']]) {
+    document.getElementById(id).addEventListener('change', event => {achievements[field]=event.target.checked;saveAchievements();renderAchievements();});
+  }
+  document.getElementById('achievementExportButton').addEventListener('click', exportAchievements);
+  document.getElementById('achievementImportButton').addEventListener('click', () => document.getElementById('achievementImportInput').click());
+  document.getElementById('achievementImportInput').addEventListener('change', async event => {
+    const file=event.target.files[0];if(!file) return;
+    try {importAchievements(await file.text());}
+    catch(error) {achievementMessage(`Import failed: ${error.message}`);}
+    event.target.value='';
+  });
   document.getElementById('opponentList').addEventListener('click', event => {
     const button = event.target.closest('[data-opponent-item]');
     if (!button) return;

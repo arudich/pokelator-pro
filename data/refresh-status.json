@@ -1,8 +1,8 @@
 {
-  "checkedAt": "2026-12-21T20:18:22.451817+00:00",
-  "rosterGeneratedAt": "2026-12-21T18:49:20.613Z",
+  "checkedAt": "2026-12-22T14:21:36.162243+00:00",
+  "rosterGeneratedAt": "2026-12-22T10:12:06.703Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "114f140d611bde8ca016678f611a7b55bcfa912f45543aeda154e53e9e0cd59b",
+  "rosterSha256": "603476c7caa9108a832549bfd767203faefa40f5dd74d4945969b16b6d1fc9e5",
   "engine": {
     "package": "@smogon/calc",
     "version": "0.12.0+91e207f",
@@ -50,11 +50,11 @@
     },
     "itemText": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/items.ts",
-      "sha256": "0872c10140097db5883bbaf561642bad879d7cd5b365391aa0a2f62dbaf86e5a"
+      "sha256": "173e5caf0f1da3192fc94bb8df2cdc95a49cd8d39391d8315bc91789b2f6a7c0"
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "315d9693119dd77253d7e6b89d5c0bde74cc389b32e842301f6dd4b0e6f9019f"
+      "sha256": "0324d62faac8e0dfb445c27accc46120c28037c28dbac45024da98d21ab203d8"
     }
   },
   "usageDiscovery": {

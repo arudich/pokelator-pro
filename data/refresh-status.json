@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-22T14:21:36.162243+00:00",
-  "rosterGeneratedAt": "2026-12-22T10:12:06.703Z",
+  "checkedAt": "2026-12-23T14:02:15.691889+00:00",
+  "rosterGeneratedAt": "2026-12-23T13:03:20.150Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "603476c7caa9108a832549bfd767203faefa40f5dd74d4945969b16b6d1fc9e5",
+  "rosterSha256": "20d3f83ab74db29aef32b7c7fad7ad17188808e40ba48af4de766298deefee14",
   "engine": {
     "package": "@smogon/calc",
-    "version": "0.12.0+91e207f",
-    "commit": "91e207f2a7f646aa1f3d83053c48431aec062a2a",
-    "source": "https://github.com/smogon/damage-calc/tree/91e207f2a7f646aa1f3d83053c48431aec062a2a",
+    "version": "0.12.0+1f4c083",
+    "commit": "1f4c0837d5c9e77d42b44d6b508118fe683ceddb",
+    "source": "https://github.com/smogon/damage-calc/tree/1f4c0837d5c9e77d42b44d6b508118fe683ceddb",
     "championsPatch": "mega-fire-boost"
   },
   "moveMetadata": {
@@ -38,7 +38,7 @@
   "sources": {
     "abilities": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/abilities.ts",
-      "sha256": "247789a0c1ce90ddf04599e222ded8fbb5c48824b511882c6e678de585bf85d0"
+      "sha256": "fda4892c8c7fa2f9d4bba50cb4be3c292e83a8f948cb3754d2849fbab8c2f05f"
     },
     "pokedex": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/pokedex.ts",
@@ -54,7 +54,7 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "0324d62faac8e0dfb445c27accc46120c28037c28dbac45024da98d21ab203d8"
+      "sha256": "6042005838411eb5f8ae9cc1fd0cd5876206311a95529e4f7428881f3da4b379"
     }
   },
   "usageDiscovery": {

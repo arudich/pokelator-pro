@@ -1,7 +1,7 @@
 {
   "package": "@smogon/calc",
-  "version": "0.12.0+91e207f",
-  "commit": "91e207f2a7f646aa1f3d83053c48431aec062a2a",
-  "source": "https://github.com/smogon/damage-calc/tree/91e207f2a7f646aa1f3d83053c48431aec062a2a",
+  "version": "0.12.0+1f4c083",
+  "commit": "1f4c0837d5c9e77d42b44d6b508118fe683ceddb",
+  "source": "https://github.com/smogon/damage-calc/tree/1f4c0837d5c9e77d42b44d6b508118fe683ceddb",
   "championsPatch": "mega-fire-boost"
 }

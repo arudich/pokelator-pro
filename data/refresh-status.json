@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2026-12-25T14:02:07.112940+00:00",
-  "rosterGeneratedAt": "2026-12-25T10:58:00.417Z",
+  "checkedAt": "2026-12-26T13:27:06.552528+00:00",
+  "rosterGeneratedAt": "2026-12-26T10:25:52.011Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "c62bc04f6cecec5b7e1472d8301783872adaa60f0c44b0a9c5ee7f3f2d56d3b8",
+  "rosterSha256": "6f5ae70af20d0da147ea885a8a27a26ce8251733a59595d438cdeee4761723ac",
   "engine": {
     "package": "@smogon/calc",
-    "version": "0.12.0+1f4c083",
-    "commit": "1f4c0837d5c9e77d42b44d6b508118fe683ceddb",
-    "source": "https://github.com/smogon/damage-calc/tree/1f4c0837d5c9e77d42b44d6b508118fe683ceddb",
+    "version": "0.12.0+ea00d90",
+    "commit": "ea00d90f1eef3c0d9a5d0e32d9f422404a5b6626",
+    "source": "https://github.com/smogon/damage-calc/tree/ea00d90f1eef3c0d9a5d0e32d9f422404a5b6626",
     "championsPatch": "mega-fire-boost"
   },
   "moveMetadata": {
@@ -54,7 +54,7 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "cf57a2d388f0eccd5b72c7a75eaf863aec29b5e66a164b09c332cd2cd4a37ef9"
+      "sha256": "a385f1881e75b08c0c81e0896d112d7a11ffc9a94f2c1d223baedd4d959b9f5a"
     }
   },
   "usageDiscovery": {

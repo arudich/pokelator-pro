@@ -1,13 +1,13 @@
 {
-  "checkedAt": "2027-01-01T15:09:46.297349+00:00",
-  "rosterGeneratedAt": "2027-01-01T12:36:23.452Z",
+  "checkedAt": "2027-01-02T13:54:46.449155+00:00",
+  "rosterGeneratedAt": "2027-01-02T13:24:03.894Z",
   "rosterSource": "https://championsbattledata.com/data/pokemon-index.json",
-  "rosterSha256": "8bfb0c124bd6b025487d4a6de94b8d3ee361e0ee83e71a34793a9774ddb5b55e",
+  "rosterSha256": "a31bd4db1d73cb1bcb7d85fdfb08fa5d1b41dee1482fe9cda4c439a6722a9203",
   "engine": {
     "package": "@smogon/calc",
-    "version": "0.12.0+ed01465",
-    "commit": "ed0146581ef857b53451dc910ecd4b18a69b21c4",
-    "source": "https://github.com/smogon/damage-calc/tree/ed0146581ef857b53451dc910ecd4b18a69b21c4",
+    "version": "0.12.0+634750f",
+    "commit": "634750f1590d57333bd7344a6a300ea6e401ecd6",
+    "source": "https://github.com/smogon/damage-calc/tree/634750f1590d57333bd7344a6a300ea6e401ecd6",
     "championsPatch": "mega-fire-boost"
   },
   "moveMetadata": {
@@ -23,16 +23,16 @@
   },
   "formats": {
     "Singles": {
-      "month": "2026-11",
-      "format": "gen9championsbssregmc",
-      "source": "https://www.smogon.com/stats/2026-11/gen9championsbssregmc-1630.txt",
-      "sha256": "cc450a1eeb43974b3ead9122ad81d6f28087d7eb0fac2214c1eb3262258632a4"
+      "month": "2026-12",
+      "format": "gen9championsbssregmd",
+      "source": "https://www.smogon.com/stats/2026-12/gen9championsbssregmd-1630.txt",
+      "sha256": "8d07881cb7a6fba74bde2a9aac23a27508caba63bfdeacad85c271371f8b9980"
     },
     "Doubles": {
-      "month": "2026-11",
-      "format": "gen9championsvgc2026regmc",
-      "source": "https://www.smogon.com/stats/2026-11/gen9championsvgc2026regmc-1630.txt",
-      "sha256": "01f123dfab4d344a849a9745b7ba7b7c77be8160533d9090e7277c5296856ef2"
+      "month": "2026-12",
+      "format": "gen9championsvgc2026regmd",
+      "source": "https://www.smogon.com/stats/2026-12/gen9championsvgc2026regmd-1630.txt",
+      "sha256": "79509d3f11c52aed261a00cefef12807a104879bd712591043f2bceaa9360cfc"
     }
   },
   "sources": {
@@ -46,7 +46,7 @@
     },
     "items": {
       "url": "https://play.pokemonshowdown.com/data/items.js",
-      "sha256": "be70caa0d426d1322b126aff59ce931288cafddb0020abf4fa7ad5f613468d58"
+      "sha256": "36d67c247acc8e28cf15cc7e8c032a39e87457473b420437a67acc92256be9bd"
     },
     "itemText": {
       "url": "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/items.ts",
@@ -54,11 +54,11 @@
     },
     "sprites": {
       "url": "https://championsbattledata.com/items/",
-      "sha256": "2dc0e9f10a5e9bcaa7948464e1fecf2143cbae07b29e53e68faf411d1cc7ba02"
+      "sha256": "c1e2fda204d8c6400ea73ed5a2d9b71f488dad2bc090eba2c59db8addfcf3e6b"
     }
   },
   "usageDiscovery": {
-    "latestArchiveMonth": "2026-11",
+    "latestArchiveMonth": "2026-12",
     "skippedUnpublishedFormats": []
   },
   "usageCoverageChanges": []
